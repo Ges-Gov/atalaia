@@ -587,7 +587,20 @@ function textoSeguro($texto) {
 
 <section class="container historia-main">
 
-    <section class="historia-intro">
+    <?php
+    /* Índice no topo (Selo da AMA, «Conteúdo» 4.1, 30/11/2026): só as secções que esta junta tem, com o título dela. */
+    require_once __DIR__ . '/includes/indice.php';
+    echo indicePagina([
+        'apresentacao' => trim($pagina['intro_titulo'] ?? '') !== '' ? $pagina['intro_titulo'] : 'Apresentação',
+        'bloco-1' => $pagina['bloco1_titulo'] ?? '',
+        'bloco-2' => $pagina['bloco2_titulo'] ?? '',
+        'linha-do-tempo' => !empty($timeline) ? ($pagina['timeline_titulo'] ?? 'Linha do tempo') : '',
+        'heraldica' => $heraldica['titulo'] ?? ('Brasão da Freguesia ' . deFreguesia()),
+        'elementos-heraldica' => !empty($elementosHeraldica) ? tx('historia.heraldica.titulo') : '',
+    ]);
+    ?>
+
+    <section class="historia-intro" id="apresentacao">
 
         <div>
             <span class="historia-kicker"><?= te('historia.intro.kicker') ?></span>
@@ -616,7 +629,7 @@ function textoSeguro($texto) {
 
     <section class="historia-grid">
 
-        <article class="historia-card">
+        <article class="historia-card" id="bloco-1">
 
             <div class="historia-icon"><i class="bi bi-bank2"></i></div>
 
@@ -626,7 +639,7 @@ function textoSeguro($texto) {
 
         </article>
 
-        <article class="historia-card">
+        <article class="historia-card" id="bloco-2">
 
             <div class="historia-icon"><i class="bi bi-flower1"></i></div>
 
@@ -640,7 +653,7 @@ function textoSeguro($texto) {
 
     <?php if (!empty($timeline)): ?>
 
-    <section class="timeline-section">
+    <section class="timeline-section" id="linha-do-tempo">
 
         <span class="historia-kicker"><?= te('historia.timeline.kicker') ?></span>
 
@@ -715,7 +728,7 @@ function textoSeguro($texto) {
         </div>
     </div>
 
-    <div class="historia-heraldica-elementos">
+    <div class="historia-heraldica-elementos" id="elementos-heraldica">
         <h2><?= te('historia.heraldica.titulo') ?></h2>
 
         <?php if(!empty($elementosHeraldica)): ?>

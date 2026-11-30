@@ -528,7 +528,20 @@ function textoSeguro($texto) {
 
     <section class="container freguesia-main">
 
-        <div class="freguesia-intro-card">
+        <?php
+        /* Índice no topo (Selo da AMA, «Conteúdo» 4.1, 30/11/2026): só as secções que esta junta tem, com o título dela. */
+        require_once __DIR__ . '/includes/indice.php';
+        echo indicePagina([
+            'apresentacao' => trim($pagina['intro_titulo'] ?? '') !== '' ? $pagina['intro_titulo'] : 'Apresentação',
+            'resumo-historia' => $pagina['historia_titulo'] ?? '',
+            'identidade' => $pagina['identidade_titulo'] ?? '',
+            'patrimonio' => $pagina['patrimonio_titulo'] ?? '',
+            'localidades' => !empty($localidades) ? ($pagina['localidades_titulo'] ?? 'Localidades') : '',
+            'galeria' => !empty($galeria) ? ($pagina['galeria_titulo'] ?? nomeFreguesia() . ' em imagens') : '',
+        ]);
+        ?>
+
+        <div class="freguesia-intro-card" id="apresentacao">
             <div>
                 <span class="freguesia-kicker"><?= te('freguesia.intro.kicker') ?></span>
                 <h2><?= htmlspecialchars($pagina['intro_titulo'] ?? '') ?></h2>
@@ -568,19 +581,19 @@ function textoSeguro($texto) {
         </div>
 
         <div class="freguesia-content-grid">
-            <article class="freguesia-text-card">
+            <article class="freguesia-text-card" id="resumo-historia">
                 <div class="freguesia-icon"><i class="bi bi-bank2"></i></div>
                 <?php if (trim($pagina['historia_titulo'] ?? '') !== ''): ?><h3><?= htmlspecialchars($pagina['historia_titulo']) ?></h3><?php endif; ?>
                 <p><?= textoSeguro($pagina['historia_texto'] ?? '') ?></p>
             </article>
 
-            <article class="freguesia-text-card">
+            <article class="freguesia-text-card" id="identidade">
                 <div class="freguesia-icon"><i class="bi bi-flower1"></i></div>
                 <?php if (trim($pagina['identidade_titulo'] ?? '') !== ''): ?><h3><?= htmlspecialchars($pagina['identidade_titulo']) ?></h3><?php endif; ?>
                 <p><?= textoSeguro($pagina['identidade_texto'] ?? '') ?></p>
             </article>
 
-            <article class="freguesia-text-card">
+            <article class="freguesia-text-card" id="patrimonio">
                 <div class="freguesia-icon"><i class="bi bi-compass-fill"></i></div>
                 <?php if (trim($pagina['patrimonio_titulo'] ?? '') !== ''): ?><h3><?= htmlspecialchars($pagina['patrimonio_titulo']) ?></h3><?php endif; ?>
                 <p><?= textoSeguro($pagina['patrimonio_texto'] ?? '') ?></p>
@@ -590,7 +603,7 @@ function textoSeguro($texto) {
         <?php require_once __DIR__ . "/includes/memoria.php"; mostrarMemoriaFreguesia($pdo); ?>
 
         <?php if (!empty($localidades)): ?>
-            <section class="localidades-section">
+            <section class="localidades-section" id="localidades">
                 <span class="freguesia-kicker"><?= te('freguesia.territorio.kicker') ?></span>
                 <h2><?= htmlspecialchars($pagina['localidades_titulo'] ?? 'Localidades') ?></h2>
 
@@ -608,7 +621,7 @@ function textoSeguro($texto) {
         <?php endif; ?>
 
         <?php if (!empty($galeria)): ?>
-            <section class="freguesia-gallery">
+            <section class="freguesia-gallery" id="galeria">
                 <div class="freguesia-section-title">
                     <div>
                         <span class="freguesia-kicker"><?= te('freguesia.galeria.kicker') ?></span>

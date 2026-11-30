@@ -301,6 +301,18 @@ body.tem-fundo-separador [class$="-hero"]:not(.home-video-hero) [class*="tag"]{
 </style>
 <?php endif; ?>
 
+<?php /* Topos com fotografia (header.php, tem-fundo-separador): o header.php põe 44 px de espaço por baixo do texto no
+   telemóvel (56–86 px no computador), mas quase todas as páginas sobem o conteúdo seguinte sobre o topo (margem
+   negativa de 25 a 78 px). Num ecrã estreito o texto do topo ocupa mais linhas e a última ficava tapada (ex.: Documentos
+   da Freguesia, 30/11/2026). Aqui o espaço passa a cobrir a subida: o cartão continua por cima da fotografia, não do
+   texto. Vem depois do <style> do cabeçalho e com seletor mais forte (body.tem-fundo-separador). Sempre ativo. */ ?>
+<style>
+body.tem-fundo-separador section[class*="hero"]:not(.hero-slider):not(.home-video-hero){ padding-bottom: calc(clamp(56px, 7vh, 86px) + 48px) !important; }
+@media (max-width: 850px){
+    body.tem-fundo-separador section[class*="hero"]:not(.hero-slider):not(.home-video-hero){ padding-bottom: 104px !important; }
+}
+</style>
+
 <!-- ============ Consentimento de Cookies (RGPD / Lei 41/2004) ============ -->
 <style>
 .rm-footer-legal{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;padding:16px 0;border-top:1px solid rgba(36,42,48,.14);margin-top:8px}

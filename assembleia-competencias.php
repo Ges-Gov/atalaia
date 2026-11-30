@@ -13,7 +13,9 @@ $configCompetencias=[
 try{$row=$pdo->query("SELECT * FROM assembleia_competencias_config WHERE ativo=1 ORDER BY id ASC LIMIT 1")->fetch(PDO::FETCH_ASSOC);if($row)$configCompetencias=array_merge($configCompetencias,$row);}catch(Exception $e){}
 $blocos=[];try{$blocos=$pdo->query("SELECT * FROM assembleia_competencias_blocos WHERE ativo=1 ORDER BY ordem ASC,id ASC")->fetchAll(PDO::FETCH_ASSOC);}catch(Exception $e){}
 function compTexto($txt){return nl2br(htmlspecialchars($txt??''));}
-function compLista($lista){$linhas=preg_split('/\r\n|\r|\n/',trim($lista??''));$out='';foreach($linhas as $l){$l=trim($l);if($l!=='')$out.='<li>'.htmlspecialchars($l).'</li>';}return $out;}
+/* Um ponto por linha. Uma linha «Título|Descrição» (conteúdo carregado assim no Sousel) mostra o título em negrito e a
+   descrição a seguir, em vez do «|» à vista (30/11/2026); as linhas sem «|» ficam como sempre. */
+function compLista($lista){$linhas=preg_split('/\r\n|\r|\n/',trim($lista??''));$out='';foreach($linhas as $l){$l=trim($l);if($l==='')continue;$p=array_map('trim',explode('|',$l,2));$out.=(count($p)===2&&$p[0]!==''&&$p[1]!=='')?'<li><span class="negrito">'.htmlspecialchars($p[0]).'</span> — '.htmlspecialchars($p[1]).'</li>':'<li>'.htmlspecialchars($l).'</li>';}return $out;}
 $fiscalizacao=[];$deliberativa=[];$comunidade=[];$transparencia=[];$outros=[];
 foreach($blocos as $b){if($b['tipo']==='fiscalizacao')$fiscalizacao[]=$b;elseif($b['tipo']==='deliberativa')$deliberativa[]=$b;elseif($b['tipo']==='comunidade')$comunidade[]=$b;elseif($b['tipo']==='transparencia'||$b['tipo']==='destaque')$transparencia[]=$b;else $outros[]=$b;}
 ?>

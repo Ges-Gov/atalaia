@@ -311,6 +311,17 @@ body.tem-fundo-separador section[class*="hero"]:not(.hero-slider):not(.home-vide
 @media (max-width: 850px){
     body.tem-fundo-separador section[class*="hero"]:not(.hero-slider):not(.home-video-hero){ padding-bottom: 104px !important; }
 }
+/* Ecrãs estreitos (320–360 px), medidos com _ferramentas/acessibilidade/selo/texto_tapado.mjs a 30/11/2026: uma palavra
+   ou um email mais compridos do que a linha partem em vez de sair do ecrã (só quando não cabem); a etiqueta
+   «Obrigatório» do mapa das Ocorrências passa para a linha de baixo em vez de sair do cartão. */
+@media (max-width: 480px){
+    main :is(p, li, dd, dt, td, th, h1, h2, h3, h4, small, strong, a){ overflow-wrap: break-word; }
+    .mapa-pedido-title{ flex-wrap: wrap; }
+    .compete-stats{ grid-template-columns: 1fr !important; }   /* Competências da Assembleia: os 3 cartões não cabiam lado a lado */
+    .compete-card{ padding: 20px; }                              /* e o título dos cartões («Funcionamento») cabe ao lado do ícone */
+    .compete-card-top > div{ min-width: 0; }
+    .compete-card .compete-icon{ width: 52px; height: 52px; font-size: 24px; border-radius: 16px; }
+}
 </style>
 
 <!-- ============ Consentimento de Cookies (RGPD / Lei 41/2004) ============ -->

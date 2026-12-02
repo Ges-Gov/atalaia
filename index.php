@@ -1,4 +1,5 @@
 <?php require_once __DIR__ . "/includes/header.php";
+require_once __DIR__ . '/includes/texto.php';
 require_once __DIR__ . "/includes/membros.php";
 require_once __DIR__ . "/includes/galeria.php";
 require_once __DIR__ . "/includes/calendario.php";
@@ -663,7 +664,7 @@ blocoHoje($pdo); ?>
                         <span class="evento-countdown" data-evento="<?= htmlspecialchars($eventoSemana['data_evento']) ?>">A calcular...</span>
                     </div>
                     <?php if (trim((string)($eventoSemana['descricao'] ?? '')) !== ''): ?>
-                    <p class="evento-semana__texto"><?= htmlspecialchars(mb_substr($eventoSemana['descricao'], 0, 200)) ?></p>
+                    <p class="evento-semana__texto"><?= htmlspecialchars(mb_substr(textoSimples($eventoSemana['descricao']), 0, 200)) ?></p>
                     <?php endif; ?>
                     <?= botoesCalendario($eventoSemana) ?>
                 <?php else: ?>
@@ -713,7 +714,7 @@ blocoHoje($pdo); ?>
                                         <span class="mini-badge evento">Evento</span><?php if ($realizado): ?> <span class="cal-realizado"><i class="bi bi-check2" aria-hidden="true"></i> Realizado</span><?php elseif ($faltamE = eventoFaltam($e)): ?> <span class="cal-faltam"><?= $faltamE ?></span><?php endif; ?>
                                         <h4><?= htmlspecialchars($e['titulo']) ?></h4>
                                         <small><?= date(eventoDiaInteiro($e) ? 'd/m/Y' : 'd/m/Y H:i', strtotime($e['data_evento'])) ?></small>
-                                        <p><?= htmlspecialchars(mb_substr($e['descricao'] ?? '', 0, 90)) ?>...</p>
+                                        <p><?= htmlspecialchars(mb_substr(textoSimples($e['descricao'] ?? ''), 0, 90)) ?>...</p>
                                     </div>
                                 </a>
                             <?php endforeach; ?>

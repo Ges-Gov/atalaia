@@ -41,6 +41,8 @@ if ($evento && !empty($evento['inscricoes_ativas']) && $_SERVER['REQUEST_METHOD'
 
     if ($errosCampo) {
         $inscricaoErro = 'campos';   // os erros estão em $errosCampo, junto a cada campo
+    } elseif (!empty($evento['inscricoes_abre']) && strtotime($evento['inscricoes_abre']) > time()) {
+        $inscricaoErro = "As inscrições para este evento ainda não abriram.";
     } elseif ($prazoInscricao && strtotime($prazoInscricao) < time()) {
         $inscricaoErro = "As inscrições para este evento já encerraram.";
     } elseif (!empty($evento['inscricoes_vagas'])) {
@@ -107,7 +109,8 @@ $siteBaseUrl = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'ht
 
 $meta_titulo = $evento['titulo'] ?? 'Evento';
 
-$meta_descricao = mb_substr(strip_tags($evento['descricao'] ?? ''), 0, 160);
+require_once __DIR__ . '/includes/texto.php';
+$meta_descricao = mb_substr(textoSimples($evento['descricao'] ?? ''), 0, 160);
 
 $meta_url = $siteBaseUrl . "/evento.php?id=" . $id;
 
@@ -317,11 +320,13 @@ $emailShareEvento = 'mailto:?subject=' . rawurlencode($tituloPartilhaEvento) . '
             <?php endif; ?>
 
             <?php require_once __DIR__ . '/includes/texto.php'; ?>
-            <div class="evento-detalhe-texto"><?= textoParagrafos($evento['descricao'] ?? '', true) ?></div>
+            <div class="evento-detalhe-texto"><?= textoDescricaoHtml($evento['descricao'] ?? '', true) ?></div>
 
             <?php if (!empty($evento['inscricoes_ativas'])):
                 $prazoInscricaoView = $evento['inscricoes_ate'] ?: $evento['data_evento'];
                 $prazoPassou = $prazoInscricaoView && strtotime($prazoInscricaoView) < time();
+                // 02/12/2026: inscrições com data de abertura (como na Intranet)
+                $aindaNaoAbriu = !empty($evento['inscricoes_abre']) && strtotime($evento['inscricoes_abre']) > time();
 
                 $restantesView = null;
                 if (!empty($evento['inscricoes_vagas'])) {
@@ -343,6 +348,8 @@ $emailShareEvento = 'mailto:?subject=' . rawurlencode($tituloPartilhaEvento) . '
                         <div class="evento-inscricao-sucesso"><i class="bi bi-check-circle-fill"></i> <?= te('evento.inscricoes.sucesso') ?></div>
                     <?php elseif ($prazoPassou): ?>
                         <p class="evento-inscricao-fechado"><?= te('evento.inscricoes.encerradas') ?></p>
+                    <?php elseif ($aindaNaoAbriu): ?>
+                        <p class="evento-inscricao-fechado"><?= str_replace('{data}', date('d/m/Y', strtotime($evento['inscricoes_abre'])) . ', às ' . date('H:i', strtotime($evento['inscricoes_abre'])), htmlspecialchars((function_exists('tx') ? tx('evento.inscricoes.abrem') : '') ?: 'As inscrições abrem a {data}.')) ?></p>
                     <?php elseif ($esgotado): ?>
                         <p class="evento-inscricao-fechado"><?= te('evento.inscricoes.esgotadas') ?></p>
                     <?php else: ?>

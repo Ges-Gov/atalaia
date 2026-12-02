@@ -1,4 +1,5 @@
 <?php require_once "includes/header.php"; ?>
+<?php require_once __DIR__ . '/includes/texto.php'; ?>
 
 <?php
 $mes = isset($_GET['mes']) ? (int)$_GET['mes'] : (int)date('m');
@@ -315,7 +316,7 @@ $heroImagem = !empty($proximoEvento['imagem'])
                                             <small><?= date('d/m/Y H:i', strtotime($ev['data_evento'])) ?></small>
 
                                             <?php if (!empty($ev['descricao'])): ?>
-                                                <p><?= htmlspecialchars(mb_substr(strip_tags($ev['descricao']), 0, 90)) ?>...</p>
+                                                <p><?= htmlspecialchars(mb_substr(textoSimples($ev['descricao']), 0, 90)) ?>...</p>
                                             <?php endif; ?>
                                             <span class="tooltip-event-cta"><?= te('eventos.calendario.ver') ?> <i class="bi bi-arrow-right"></i></span>
                                         </a>
@@ -357,7 +358,7 @@ $heroImagem = !empty($proximoEvento['imagem'])
                             <div class="evento-card-body">
                                 <h3><?= htmlspecialchars($e['titulo']) ?></h3>
                                 <small><i class="bi bi-calendar-event-fill"></i> <?= date('d/m/Y H:i', strtotime($e['data_evento'])) ?></small>
-                                <p><?= htmlspecialchars(mb_substr(strip_tags($e['descricao'] ?? ''), 0, 130)) ?><?= mb_strlen(strip_tags($e['descricao'] ?? '')) > 130 ? '...' : '' ?></p>
+                                <p><?= htmlspecialchars(mb_substr(textoSimples($e['descricao'] ?? ''), 0, 130)) ?><?= mb_strlen(strip_tags($e['descricao'] ?? '')) > 130 ? '...' : '' ?></p>
                                 <span class="evento-badge"><?= !empty($e['categoria']) ? htmlspecialchars($e['categoria']) : 'Evento' ?></span>
                             </div>
                         </a>

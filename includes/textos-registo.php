@@ -154,6 +154,7 @@ return [
             'evento.inscricoes.vagas' => ['Texto depois do número de vagas', 'vaga(s) disponível(is)'],
             'evento.inscricoes.sucesso' => ['Mensagem de inscrição feita', 'Inscrição registada com sucesso! Vai receber um email de confirmação.', 'texto'],
             'evento.inscricoes.encerradas' => ['Mensagem de inscrições encerradas', 'As inscrições para este evento já encerraram.'],
+            'evento.inscricoes.abrem' => ['Mensagem de inscrições ainda por abrir ({data} = dia e hora)', 'As inscrições abrem a {data}.'],
             'evento.inscricoes.esgotadas' => ['Mensagem de vagas esgotadas', 'Lamentamos, as vagas para este evento já se esgotaram.'],
             'evento.inscricoes.nota' => ['Nota do formulário', 'Preencha o nome e pelo menos um contacto (email ou telefone).'],
             'evento.inscricoes.campo_nome' => ['Campo — nome', 'Nome completo *'],

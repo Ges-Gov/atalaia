@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includes/texto.php';
 /**
  * Ficheiro .ics de um evento (CORE) — abre no calendário do telemóvel/computador
  * (Apple Calendário, Outlook, Google, etc.). /ajax/evento-ics.php?id=N
@@ -35,7 +36,7 @@ $linhas = [
     $dia ? 'DTSTART;VALUE=DATE:' . $ini : 'DTSTART;TZID=Europe/Lisbon:' . $ini,
     $dia ? 'DTEND;VALUE=DATE:' . $fim : 'DTEND;TZID=Europe/Lisbon:' . $fim,
     'SUMMARY:' . $esc($e['titulo']),
-    'DESCRIPTION:' . $esc(trim(mb_substr(strip_tags((string)$e['descricao']), 0, 1000)) . "\n\n" . $url),
+    'DESCRIPTION:' . $esc(trim(mb_substr(textoSimples((string)$e['descricao']), 0, 1000)) . "\n\n" . $url),
     'LOCATION:' . $esc(trim((string)($e['local'] ?? '')) ?: nomeFreguesia()),
     'URL:' . $url,
     'ORGANIZER;CN=' . $esc(siteConfig('nome_site', 'Junta de Freguesia')) . ':mailto:' . (siteConfig('email', '') ?: 'nao-responder@' . $host),

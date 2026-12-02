@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/texto.php';
 /**
  * Newsletter mensal — CORE, idêntico em todos os sites. O texto compõe-se
  * sozinho a partir das notícias e eventos publicados no mês corrente; a
@@ -230,7 +231,7 @@ function newsletterBlocoDestaque($item) {
         $html .= '<img src="' . $imgUrl . '" alt="" style="max-width:100%;height:auto;border-radius:8px;display:block;margin-bottom:14px;">';
     }
     $html .= '<p style="margin:0 0 8px;font-size:17px;font-weight:bold;line-height:1.4;color:#0f1720;">' . htmlspecialchars($item['titulo'], ENT_QUOTES, 'UTF-8') . '</p>';
-    $html .= '<p style="font-size:14px;line-height:1.5;margin:0;color:#374151;">' . nl2br(htmlspecialchars(mb_strimwidth($item['descricao'] ?? '', 0, 280, '…'), ENT_QUOTES, 'UTF-8')) . '</p>';
+    $html .= '<p style="font-size:14px;line-height:1.5;margin:0;color:#374151;">' . nl2br(htmlspecialchars(mb_strimwidth(textoSimples($item['descricao'] ?? ''), 0, 280, '…'), ENT_QUOTES, 'UTF-8')) . '</p>';
     $html .= '</div>';
 
     return $html;

@@ -9,7 +9,11 @@ $eventos = $pdo->query("SELECT * FROM eventos ORDER BY data_evento ASC")->fetchA
 
 $inscritosPorEvento = [];
 try {
-    $rowsInsc = $pdo->query("SELECT evento_id, COUNT(*) n, COALESCE(SUM(num_pessoas),0) pessoas FROM eventos_inscricoes GROUP BY evento_id")->fetchAll(PDO::FETCH_ASSOC);
+    try {   // 02/12/2026: inscrições por ver (migração 096)
+        $rowsInsc = $pdo->query("SELECT evento_id, COUNT(*) n, COALESCE(SUM(num_pessoas),0) pessoas, SUM(visto_em IS NULL) novas FROM eventos_inscricoes GROUP BY evento_id")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Exception $e) {
+        $rowsInsc = $pdo->query("SELECT evento_id, COUNT(*) n, COALESCE(SUM(num_pessoas),0) pessoas FROM eventos_inscricoes GROUP BY evento_id")->fetchAll(PDO::FETCH_ASSOC);
+    }
     foreach ($rowsInsc as $r) $inscritosPorEvento[(int)$r['evento_id']] = $r;
 } catch (Exception $e) {}
 
@@ -86,6 +90,7 @@ $fbNovaUrl = htmlspecialchars('https://www.facebook.com/sharer/sharer.php?u=' . 
                         <a class="btn secondary" href="evento_inscricoes.php?id=<?= (int)$e['id'] ?>">
                             <?= (int)$ri['pessoas'] ?><?= !empty($e['inscricoes_vagas']) ? '/' . (int)$e['inscricoes_vagas'] : '' ?> pessoa(s)
                         </a>
+                        <?php if (!empty($ri['novas'])): ?><span style="display:inline-block;background:#b42318;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px"><?= (int)$ri['novas'] ?> por ver</span><?php endif; ?>
                     <?php else: ?>
                         <span style="color:#94a3b8;font-weight:700;">—</span>
                     <?php endif; ?>

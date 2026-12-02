@@ -34,3 +34,40 @@ function textoParagrafos(?string $texto, bool $cadaLinha = false): string
     }
     return $html;
 }
+
+/*
+ * 02/12/2026 (eventos com descrição formatada, como na Intranet): a descrição pode vir do editor do backoffice
+ * (includes/texto_rico.php: negrito, cor, listas…) ou ser texto simples antigo.
+ */
+
+/** Descrição para a página do evento: HTML limpo (com <p> em vez das <div> do editor) ou os parágrafos do texto simples. */
+function textoDescricaoHtml(?string $t, bool $cadaLinha = false): string
+{
+    $t = (string)$t;
+    if (!preg_match('#<(b|strong|i|em|u|br|p|div|ul|ol|li|span|font)\b[^>]*>#i', $t)) return textoParagrafos($t, $cadaLinha);
+    if (!function_exists('textoRicoLimpar')) {
+        if (!is_file(__DIR__ . '/texto_rico.php')) return textoParagrafos(textoSimples($t), $cadaLinha);
+        require_once __DIR__ . '/texto_rico.php';
+    }
+    $h = textoRicoLimpar($t);
+    // o editor faz uma <div> por linha; para o leitor de ecrã são parágrafos (e as linhas vazias saem)
+    $h = preg_replace('#<div(\s[^>]*)?>#i', '<p$1>', $h);
+    $h = str_ireplace('</div>', '</p>', $h);
+    $h = preg_replace('#<p[^>]*>(\s|&nbsp;|<br\s*/?>)*</p>#i', '', $h);
+    // texto solto antes da primeira <p> (a primeira linha do editor não vem numa <div>)
+    if ($h !== '' && !preg_match('#^\s*<(p|ul|ol)\b#i', $h)) {
+        $h = preg_replace('#^(.*?)(?=<(p|ul|ol)\b|$)#is', '<p>$1</p>', $h, 1);
+    }
+    return $h;
+}
+
+/** Versão em texto simples (resumos, cartões, newsletter, calendário): sem etiquetas nem entidades HTML. */
+function textoSimples(?string $t): string
+{
+    $t = (string)$t;
+    if (strpos($t, '<') === false && strpos($t, '&') === false) return $t;
+    $t = preg_replace('#<br\s*/?>|</(p|div|li|h[1-6])>|<(ul|ol|li)\b[^>]*>#i', "\n", $t);
+    $t = html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $t = preg_replace('/[ \t\x{A0}]+/u', ' ', $t);
+    return trim(preg_replace("/\s*\n\s*/", "\n", $t));
+}

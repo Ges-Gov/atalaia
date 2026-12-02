@@ -60,6 +60,8 @@ foreach ($pontos as &$x) $x['sub'] = $subPonto((string)$x['nome']); unset($x);
 foreach ($economia as &$x) $x['sub'] = $subComercio((string)($x['tipo'] ?? '')); unset($x);
 foreach ($assoc as &$x) $x['sub'] = trim((string)($x['categoria'] ?? '')) ?: 'Outras'; unset($x);
 foreach ($eventosMapa as &$x) $x['sub'] = trim((string)($x['categoria'] ?? '')) ?: 'Outros'; unset($x);
+require_once __DIR__ . '/includes/texto.php';
+foreach ($eventosMapa as &$x) $x['descricao'] = textoSimples($x['descricao'] ?? ''); unset($x);   // a descrição pode vir formatada
 $nTipo = ['ponto' => count($pontos), 'assoc' => count($assoc), 'eco' => count($economia), 'evento' => count($eventosMapa)];
 $subsMapa = [];
 foreach (['ponto' => $pontos, 'assoc' => $assoc, 'eco' => $economia, 'evento' => $eventosMapa] as $t => $lista) {

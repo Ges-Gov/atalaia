@@ -232,8 +232,13 @@ $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
     <?php endif; ?>
 </div>
 
+<?php if (count($inscricoes) >= 8): ?>
+    <div class="adm-filtro-tabela"><div class="adm-filtro-tabela__campo"><i class="bi bi-funnel" aria-hidden="true"></i>
+        <input type="search" id="inscFiltro" placeholder="Procurar por nome, contacto, resposta ou nota…" aria-label="Procurar nas inscrições"></div>
+        <span class="adm-filtro-tabela__conta" id="inscConta" aria-live="polite"><?= count($inscricoes) ?> inscrições</span></div>
+<?php endif; ?>
 <div class="table-box">
-    <table>
+    <table data-sem-filtro>
         <tr>
             <th>Nome</th>
             <th>Contacto</th>
@@ -249,7 +254,7 @@ $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
             $nova = $temGestao && empty($insc['visto_em']);
             $notas = $comentarios[$iid] ?? [];
         ?>
-            <tr id="insc-<?= $iid ?>"<?= $nova ? ' class="insc-nova"' : '' ?>>
+            <tr id="insc-<?= $iid ?>" class="insc-linha<?= $nova ? ' insc-nova' : '' ?>">
                 <td><?= $h($insc['nome']) ?><?php if ($nova): ?><span class="insc-selo">Nova</span><?php endif; ?></td>
                 <td>
                     <?= $h($insc['email']) ?>
@@ -323,5 +328,24 @@ $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
         <?php endif; ?>
     </table>
 </div>
+
+<script>
+// Procurar: cada inscrição conta com as suas notas internas (a linha das notas vai e vem com ela)
+(function () {
+    var campo = document.getElementById("inscFiltro"); if (!campo) return;
+    var conta = document.getElementById("inscConta"), linhas = [].slice.call(document.querySelectorAll("tr.insc-linha"));
+    var norm = function (t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+    campo.addEventListener("input", function () {
+        var termos = norm(campo.value.trim()).split(/\s+/).filter(Boolean), v = 0;
+        linhas.forEach(function (tr) {
+            var notas = tr.nextElementSibling && tr.nextElementSibling.classList.contains("insc-notas") ? tr.nextElementSibling : null;
+            var texto = norm(tr.textContent + " " + (notas ? notas.textContent : ""));
+            var ok = termos.every(function (t) { return texto.indexOf(t) >= 0; });
+            tr.hidden = !ok; if (notas) notas.hidden = !ok; if (ok) v++;
+        });
+        conta.textContent = termos.length ? v + " de " + linhas.length : linhas.length + " inscrições";
+    });
+})();
+</script>
 
 <?php require_once "includes/footer.php"; ?>

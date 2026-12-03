@@ -536,9 +536,12 @@ blocoHoje($pdo); ?>
                 $imgN = !empty($n['imagem']) ? miniaturaImagem('/assets/img/' . $n['imagem'], 900) : '';
                 // 13/11/2026 (pedido): no destaque, qualquer imagem aparece inteira ao lado; sem imagem, as iniciais enchem o cartão
                 $formatoN = $imgN !== '' ? 'cartaz' : 'foto';
+                // 03/12/2026: fotografia larga (≥ 1,25 : 1) — no telemóvel enche o topo do cartão; cartazes continuam inteiros
+                $dimN = $imgN !== '' ? @getimagesize(__DIR__ . '/assets/img/' . $n['imagem']) : false;
+                $largaN = $dimN && $dimN[1] > 0 && $dimN[0] / $dimN[1] >= 1.25;
                 $fundoN = str_replace(["'", '"', '(', ')', ' '], ['%27', '%22', '%28', '%29', '%20'], $imgN);
                 ?>
-                <article class="editorial__item<?= $i === 0 ? ' editorial__item--destaque' : '' ?>" data-categoria="<?= htmlspecialchars($catN) ?>" data-formato="<?= $formatoN ?>"<?= $i >= 4 ? ' hidden' : '' ?>>
+                <article class="editorial__item<?= $i === 0 ? ' editorial__item--destaque' : '' ?>" data-categoria="<?= htmlspecialchars($catN) ?>" data-formato="<?= $formatoN ?>"<?= $largaN ? ' data-imagem="larga"' : '' ?><?= $i >= 4 ? ' hidden' : '' ?>>
                     <a class="editorial__link" href="/noticia.php?id=<?= (int)$n['id'] ?>">
                         <div class="editorial__media"<?= $fundoN !== '' ? ' style="--img:url(\'' . htmlspecialchars($fundoN) . '\')"' : '' ?>>
                             <?php if ($imgN !== ''): ?>
@@ -707,7 +710,7 @@ blocoHoje($pdo); ?>
                                 <a href="/evento.php?id=<?= (int)$e['id'] ?>" class="premium-event-card<?= $realizado ? ' is-realizado' : '' ?>">
                                     <div class="premium-event-date">
                                         <strong><?= date('d', strtotime($e['data_evento'])) ?></strong>
-                                        <span><?= ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][(int)date('n', strtotime($e['data_evento'])) - 1] ?><?= date('Y', strtotime($e['data_evento'])) !== date('Y') ? ' ' . date('Y', strtotime($e['data_evento'])) : '' ?></span>
+                                        <span><?= ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][(int)date('n', strtotime($e['data_evento'])) - 1] ?></span><?php if (date('Y', strtotime($e['data_evento'])) !== date('Y')): ?><span class="premium-event-ano"><?= date('Y', strtotime($e['data_evento'])) ?></span><?php endif; ?>
                                     </div>
 
                                     <div>

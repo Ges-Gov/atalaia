@@ -1,0 +1,4 @@
+# Nunca executar PHP nesta pasta (imagens, envios, cache) - GesGov, 09/12/2026
+<FilesMatch "\.(?i:php[0-9]?|phtml|phar|pht)$">
+    Require all denied
+</FilesMatch>

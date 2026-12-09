@@ -2,3 +2,8 @@
 <FilesMatch "\.(?i:php[0-9]?|phtml|phar|pht)$">
     Require all denied
 </FilesMatch>
+
+# Fotografias enviadas com as ocorrências: só abrem pelo backoffice (admin/ficheiro_pedido.php) - GesGov, 09/12/2026
+<FilesMatch "^pedido_">
+    Require all denied
+</FilesMatch>

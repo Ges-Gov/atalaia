@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/imagem_upload.php";
 $adminPageTitle = "Editar Ponto";
 $adminActive = "pontos";
 require_once "includes/header.php";
@@ -33,12 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Upload nova imagem principal
     if (!empty($_FILES['imagem']['name'])) {
-        $ext = strtolower(pathinfo($_FILES['imagem']['name'], PATHINFO_EXTENSION));
+        $ext = extensaoImagemEnviada($_FILES['imagem']);   // pelo conteúdo: só JPG/PNG/WEBP (o «.jfif» grava-se como «.jpg»); antes gravava qualquer terminação, até .php (09/12/2026)
         $novoNome = "ponto_" . time() . "." . $ext;
 
         // Só apaga a antiga e troca o nome DEPOIS de confirmar que a nova foi mesmo
         // gravada — se a escrita falhar (permissões), ficávamos sem imagem nenhuma.
-        if (move_uploaded_file($_FILES['imagem']['tmp_name'], "../assets/img/" . $novoNome)) {
+        if ($ext === null) {
+            $errosFotos[] = motivoImagemRecusada($_FILES['imagem']) ?: "A imagem principal não foi guardada: não é uma imagem JPG, PNG ou WEBP.";
+        } elseif (move_uploaded_file($_FILES['imagem']['tmp_name'], "../assets/img/" . $novoNome)) {
             if (!empty($imagem) && file_exists("../assets/img/" . $imagem)) {
                 @unlink("../assets/img/" . $imagem);
             }

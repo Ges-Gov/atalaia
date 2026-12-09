@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/imagem_upload.php";
 $adminPageTitle = "Adicionar Ponto";
 $adminActive = "pontos";
 
@@ -19,14 +20,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!empty($_FILES['imagem']['name'])) {
 
-        $ext = strtolower(pathinfo($_FILES['imagem']['name'], PATHINFO_EXTENSION));
+        $ext = extensaoImagemEnviada($_FILES['imagem']);   // pelo conteúdo: só JPG/PNG/WEBP (o «.jfif» grava-se como «.jpg»); antes gravava qualquer terminação, até .php (09/12/2026)
 
-        $imagem = $ext !== '' ? "ponto_" . time() . "." . $ext : '';
+        $imagem = $ext !== null ? "ponto_" . time() . "." . $ext : '';
 
         // Confirmar que a escrita correu bem: se falhar (permissões da pasta no
         // servidor) não guardamos o nome, senão a BD ficaria a apontar para um
         // ficheiro que não existe.
-        if (!move_uploaded_file($_FILES['imagem']['tmp_name'], "../assets/img/" . $imagem)) {
+        if ($ext === null) {
+            $errosFotos[] = motivoImagemRecusada($_FILES['imagem']) ?: "A imagem principal não foi guardada: não é uma imagem JPG, PNG ou WEBP.";
+        } elseif (!move_uploaded_file($_FILES['imagem']['tmp_name'], "../assets/img/" . $imagem)) {
             $imagem = '';
             $errosFotos[] = "Não foi possível gravar a imagem principal no servidor (permissões da pasta assets/img).";
         }

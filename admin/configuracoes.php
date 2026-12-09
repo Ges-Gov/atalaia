@@ -2,6 +2,8 @@
 $adminPageTitle = "Configurações Gerais";
 $adminActive = "configuracoes";
 
+require_once "includes/auth.php";   // login e permissões ANTES de ler o formulário: antes gravava sem login (09/12/2026)
+require_once __DIR__ . "/../includes/imagem_upload.php";
 require_once "../includes/db.php";
 
 $stmt = $pdo->query("SELECT * FROM configuracoes_site LIMIT 1");
@@ -50,9 +52,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $logo = $configuracoes['logo'] ?? null;
 
     if (!empty($_FILES['logo']['name'])) {
-        $ext = strtolower(pathinfo($_FILES['logo']['name'], PATHINFO_EXTENSION));
-        $logo = "logo_" . time() . "." . $ext;
-        move_uploaded_file($_FILES['logo']['tmp_name'], "../assets/img/" . $logo);
+        $ext = extensaoImagemEnviada($_FILES['logo'], ['jpg', 'jpeg', 'png', 'webp', 'gif']);   // pelo conteúdo: nunca .php (09/12/2026)
+        $novoLogo = $ext !== null ? "logo_" . time() . "." . $ext : '';
+        if ($ext === null) {
+            avisarImagemRecusada($_FILES['logo']);
+        } elseif (move_uploaded_file($_FILES['logo']['tmp_name'], "../assets/img/" . $novoLogo)) {
+            $logo = $novoLogo;
+        }
     }
 
     $stmt = $pdo->prepare("

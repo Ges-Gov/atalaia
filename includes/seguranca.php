@@ -15,10 +15,28 @@
  * 3. Envios de ficheiros: tamanho máximo e tipo pelo conteúdo (ficheiroEnviadoValido()).
  */
 
-/** IP de quem fez o pedido (o Apache do servidor já recebe o IP real do nginx). */
+/**
+ * IP de quem fez o pedido. Atrás do nginx do servidor o Apache pode ver o próprio servidor (127.0.0.1) em todos os
+ * pedidos: aí usa-se o X-Real-IP que o nginx põe (ou o último salto do X-Forwarded-For, o que o nginx acrescenta).
+ * Só quando o pedido vem de um endereço local/privado, que ninguém de fora consegue fingir; senão é o REMOTE_ADDR.
+ * Sem isto todos os visitantes contavam como um só e os limites bloqueavam toda a gente (09/12/2026).
+ */
 function ipCliente(): string
 {
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $publico = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    $doProprioServidor = $ip !== '' && $ip === (string)($_SERVER['SERVER_ADDR'] ?? '');   // nginx -> Apache pelo IP público
+    if (!$publico || $doProprioServidor) {
+        $real = trim((string)($_SERVER['HTTP_X_REAL_IP'] ?? ''));
+        if ($real === '' && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $saltos = explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']);
+            $real = trim((string)end($saltos));
+        }
+        if (filter_var($real, FILTER_VALIDATE_IP) !== false) {
+            $ip = $real;
+        }
+    }
+    return substr($ip, 0, 45);
 }
 
 function limitesTabela(PDO $pdo): bool

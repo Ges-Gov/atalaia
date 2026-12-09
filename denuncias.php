@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026)
 ob_start();
 require_once "includes/header.php";
 $erro='';
@@ -16,7 +17,8 @@ function guardarAnexosDenuncia($campo,$uploadDir,&$erro){
         if(empty($nomeOriginal)||empty($_FILES[$campo]['tmp_name'][$i])) continue;
         $ext=strtolower(pathinfo($nomeOriginal,PATHINFO_EXTENSION));
         if(!in_array($ext,$permitidos)){ $erro="Formato inválido num dos anexos."; return []; }
-        $novo="denuncia_".date("YmdHis")."_".$i."_".bin2hex(random_bytes(4)).".".$ext;
+        if(($_FILES[$campo]['size'][$i]??0) > 20*1024*1024){ $erro="Cada anexo pode ter no máximo 20 MB."; return []; }   // 09/12/2026
+        $novo="denuncia_".bin2hex(random_bytes(16)).".".$ext;   // nome impossível de adivinhar; só abre pelo backoffice (09/12/2026)
         if(move_uploaded_file($_FILES[$campo]['tmp_name'][$i],$uploadDir.$novo)) $ficheiros[]=['ficheiro'=>$novo,'original'=>$nomeOriginal];
     }
     return $ficheiros;
@@ -37,6 +39,7 @@ $categorias = [
 ];
 
 if($_SERVER['REQUEST_METHOD']==='POST'){
+    limitarEnvioPublico($pdo, 'denuncia', 10, 200);   // limite por IP guardado na BD (09/12/2026)
     $tipo=trim($_POST['tipo']??'');
     $categoria=trim($_POST['categoria']??'');
     $assunto=trim($_POST['assunto']??'');

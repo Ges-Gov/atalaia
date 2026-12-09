@@ -53,6 +53,11 @@ if (empty($_SESSION['chat_ia_janela']) || ($agora - $_SESSION['chat_ia_janela'])
 if ($_SESSION['chat_ia_contagem'] >= $limite) {
     respostaBot('Atingiu o limite de perguntas por agora. Tente novamente daqui a pouco, ou contacte-nos em <a href="/contactos.php" target="_blank" rel="noopener">Contactos</a>.');
 }
+// 09/12/2026: também por IP na BD (sem cookies, o limite da sessão não contava) e um máximo por dia no site (custos da API)
+require_once __DIR__ . "/../includes/seguranca.php";
+if (!envioPublicoPermitido($pdo, 'chat_ia', (int)$limite, defined('IA_LIMITE_POR_DIA') ? (int)IA_LIMITE_POR_DIA : 400)) {
+    respostaBot('Atingiu o limite de perguntas por agora. Tente novamente mais tarde, ou contacte-nos em <a href="/contactos.php" target="_blank" rel="noopener">Contactos</a>.');
+}
 $_SESSION['chat_ia_contagem']++;
 
 /* ---------- Construir o contexto a partir da base de dados ---------- */

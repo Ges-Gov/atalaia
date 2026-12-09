@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once "includes/config.php";
+require_once __DIR__ . "/includes/seguranca.php";   // limite de tentativas e nova sessão no login (09/12/2026)
 
 $erro = '';
 $errosCampo = [];   // erro junto ao campo (acessibilidade, 18/11/2026)
@@ -42,12 +43,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             AND ativo = 1
         ");
 
-        $stmt->execute([$email]);
-
-        $cidadao = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($cidadao && password_verify($password, $cidadao['password'])) {
-
+        $bloqueio = loginBloqueado($pdo, 'cidadao', $email);
+        $cidadao = false;
+        if ($bloqueio === '') {
+            $stmt->execute([$email]);
+            $cidadao = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+        if ($bloqueio === '' && $cidadao && password_verify($password, $cidadao['password'])) {
+            loginCerto($pdo, 'cidadao', $email);
             unset($_SESSION['anti_bot_a'], $_SESSION['anti_bot_b']);
 
             $_SESSION['cidadao_id'] = $cidadao['id'];
@@ -59,7 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
 
             // não diz qual dos dois está errado (segurança), mas diz o que fazer (acessibilidade, 18/11/2026)
-            $erro = "O email ou a palavra-passe não estão certos. Confirme os dois, ou use «Esqueci-me da password» para definir uma nova.";
+            if ($bloqueio === '') loginFalhou($pdo, 'cidadao', $email);
+            $erro = $bloqueio ?: "O email ou a palavra-passe não estão certos. Confirme os dois, ou use «Esqueci-me da password» para definir uma nova.";
 
             $_SESSION['anti_bot_a'] = random_int(1, 9);
             $_SESSION['anti_bot_b'] = random_int(1, 9);

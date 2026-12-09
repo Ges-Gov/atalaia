@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026) ?>
 <?php require_once "includes/header.php"; ?>
 <?php require_once "includes/mail_helper.php"; ?>
 
@@ -7,6 +8,7 @@ $errosCampo = [];   // erros junto a cada campo (acessibilidade, 18/11/2026)
 $sucesso = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    limitarEnvioPublico($pdo, 'registo', 5, 100);   // limite por IP guardado na BD (09/12/2026)
     $nome = trim($_POST['nome'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $telefone = trim($_POST['telefone'] ?? '');

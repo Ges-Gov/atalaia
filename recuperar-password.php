@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026) ?>
 <?php require_once "includes/header.php"; ?>
 <?php require_once "includes/mail_helper.php"; ?>
 
@@ -6,6 +7,7 @@ $sucesso = false;
 $erro = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    limitarEnvioPublico($pdo, 'recuperar', 5, 100);   // limite por IP guardado na BD (09/12/2026)
     $email = trim($_POST['email'] ?? '');
 
     $stmt = $pdo->prepare("SELECT * FROM cidadaos WHERE email = ? AND ativo = 1");
@@ -21,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             SET reset_token = ?, reset_expira = ?
             WHERE id = ?
         ");
-        $stmt->execute([$token, $expira, $cidadao['id']]);
+        $stmt->execute([hash('sha256', $token), $expira, $cidadao['id']]);   // na BD só fica o hash; antes gravava o token em claro e o repor-password.php nunca o encontrava (09/12/2026)
 
         $siteBaseUrl = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
         $link = $siteBaseUrl . "/repor-password.php?token=" . $token;

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026)
 require_once "includes/db.php";
 require_once "includes/galeria.php";
 require_once "includes/config.php";
@@ -24,6 +25,7 @@ if ($evento && !empty($evento['inscricoes_ativas'])) {
 }
 
 if ($evento && !empty($evento['inscricoes_ativas']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscrever_evento'])) {
+    limitarEnvioPublico($pdo, 'inscricao', 30, 1000);   // limite por IP guardado na BD (09/12/2026)
     $nomeInsc = trim($_POST['nome'] ?? '');
     $emailInsc = trim($_POST['email'] ?? '');
     $telefoneInsc = trim($_POST['telefone'] ?? '');

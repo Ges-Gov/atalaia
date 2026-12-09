@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($errosCampo) {
         // mostrados junto a cada campo e no resumo do topo do formulário
     } elseif (submissaoRecente('marcacao')) {
-        $erro = "Já recebemos um pedido seu há pouco. Aguarde uns instantes antes de submeter outro.";
+        $erro = "Já recebemos vários pedidos seus há pouco. Aguarde um pouco antes de submeter outro, ou contacte a Junta por telefone.";
     } else {
         $ocupada = 0;
         if (!$eRequisicao) {

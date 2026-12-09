@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026)
 ob_start();
 require_once "includes/header.php";
 
@@ -10,6 +11,7 @@ function gerarCodigoDpo(){
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    limitarEnvioPublico($pdo, 'dpo', 10, 200);   // limite por IP guardado na BD (09/12/2026)
     $nome = trim($_POST['nome'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $mensagem = trim($_POST['mensagem'] ?? '');

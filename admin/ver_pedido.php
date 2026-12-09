@@ -726,8 +726,8 @@ ol.vp-timeline { list-style: none; padding: 0; margin: 14px 0 0; }
             <h3>Imagens anexadas</h3>
             <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;">
                 <?php foreach ($imagens as $img): ?>
-                    <a href="../assets/img/<?= htmlspecialchars($img['imagem']) ?>" target="_blank">
-                        <img src="../assets/img/<?= htmlspecialchars($img['imagem']) ?>" style="width:150px;height:105px;object-fit:cover;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,.12);">
+                    <a href="ficheiro_pedido.php?img=<?= (int)$img['id'] ?>" target="_blank">
+                        <img src="ficheiro_pedido.php?img=<?= (int)$img['id'] ?>" alt="Fotografia enviada com a ocorrência" style="width:150px;height:105px;object-fit:cover;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,.12);">
                     </a>
                 <?php endforeach; ?>
             </div>

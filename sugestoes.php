@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026)
 // Formulário de sugestões (migração 035). As sugestões ficam na BD e leem-se no backoffice
 // (Junta Virtual › Sugestões); a Junta recebe também um aviso por email, se o email estiver configurado.
 // 30/10/2026: quem sugere identifica-se com nome, email (com domínio que exista) e telemóvel.
@@ -36,6 +37,7 @@ if (empty($_SESSION['sugestoes_token'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    limitarEnvioPublico($pdo, 'sugestao', 10, 300);   // limite por IP guardado na BD (09/12/2026)
     foreach ($campos as $k => $v) {
         $campos[$k] = trim((string)($_POST[$k] ?? ''));
     }

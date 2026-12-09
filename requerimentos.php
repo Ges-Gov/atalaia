@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // nomes aleatórios, limites (09/12/2026)
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -68,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($errosCampo) {
         // mostrados junto a cada campo e no resumo do topo do formulário
     } elseif (submissaoRecente('requerimento')) {
-        $erro = "Já recebemos um pedido seu há pouco. Aguarde uns instantes antes de submeter outro.";
+        $erro = "Já recebemos vários pedidos seus há pouco. Aguarde um pouco antes de submeter outro, ou contacte a Junta por telefone.";
     } else {
         do {
             $codigoReq = "REQ-" . date('Y') . "-" . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
@@ -95,6 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $reqId = $pdo->lastInsertId();
 
+        $ficheirosRecusados = [];   // mostrados na mensagem de sucesso (09/12/2026)
         if (!empty($_FILES['ficheiros']['name'][0])) {
             $permitidas = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx'];
             $pasta = "assets/docs/requerimentos/";
@@ -109,13 +111,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 $nomeOriginal = $_FILES['ficheiros']['name'][$key];
-                $ext = strtolower(pathinfo($nomeOriginal, PATHINFO_EXTENSION));
+                $ext = ficheiroEnviadoValido($tmp, $nomeOriginal, (int)($_FILES['ficheiros']['size'][$key] ?? 0), $permitidas);   // pelo conteúdo, até 10 MB (09/12/2026)
 
-                if (!in_array($ext, $permitidas)) {
+                if ($ext === null || $key >= 5) {   // no máximo 5 ficheiros
+                    $ficheirosRecusados[] = $nomeOriginal;
                     continue;
                 }
 
-                $novoNome = "req_" . $reqId . "_" . time() . "_" . $key . "." . $ext;
+                $novoNome = nomeFicheiroAleatorio("req", $ext);   // nome impossível de adivinhar; só abre pelo backoffice (09/12/2026)
 
                 if (move_uploaded_file($tmp, $pasta . $novoNome)) {
                     $stmtFile = $pdo->prepare("
@@ -900,6 +903,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sucesso) {
                             <?= te('requerimentos.formulario.sucesso') ?><br>
                             <strong><?= te('requerimentos.formulario.sucesso_codigo') ?></strong> <?= htmlspecialchars($codigoReq) ?><br>
                             <?= te('requerimentos.formulario.sucesso_nota') ?>
+                            <?php if (!empty($ficheirosRecusados)): ?>
+                                <br><strong>Não anexámos:</strong> <?= htmlspecialchars(implode(', ', $ficheirosRecusados)) ?>. Só aceitamos PDF, Word (DOC, DOCX) e imagens (JPG, PNG, WEBP) até 10 MB, no máximo 5 ficheiros. Pode entregá-los na Junta.
+                            <?php endif; ?>
                         </div>
                     <?php endif; ?>
 

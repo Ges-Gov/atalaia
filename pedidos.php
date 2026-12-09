@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // nomes aleatórios, limites (09/12/2026)
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -138,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($errosCampo) {
         // mostrados junto a cada campo e no resumo do topo do formulário
     } elseif (submissaoRecente('pedido')) {
-        $erro = "Já recebemos um pedido seu há pouco. Aguarde uns instantes antes de submeter outro.";
+        $erro = "Já recebemos vários pedidos seus há pouco. Aguarde um pouco antes de submeter outro, ou contacte a Junta por telefone.";
     } else {
 
         do {
@@ -186,6 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             VALUES (?, 'criacao', 'Ocorrência registada', ?)
         ")->execute([$pedido_id, 'Ocorrência submetida pelo cidadão através do site.']);
 
+        $ficheirosRecusados = [];   // mostrados na mensagem de sucesso (09/12/2026)
         if (!empty($_FILES['imagens']['name'][0])) {
             $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
 
@@ -195,13 +197,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 $nomeOriginal = $_FILES['imagens']['name'][$key];
-                $ext = strtolower(pathinfo($nomeOriginal, PATHINFO_EXTENSION));
+                $ext = ficheiroEnviadoValido($tmp, $nomeOriginal, (int)($_FILES['imagens']['size'][$key] ?? 0), $permitidas);   // pelo conteúdo, até 10 MB (09/12/2026)
 
-                if (!in_array($ext, $permitidas)) {
+                if ($ext === null || $key >= 5) {   // no máximo 5 fotografias
+                    $ficheirosRecusados[] = $nomeOriginal;
                     continue;
                 }
 
-                $novoNome = "pedido_" . $pedido_id . "_" . time() . "_" . $key . "." . $ext;
+                $novoNome = nomeFicheiroAleatorio("pedido", $ext);   // nome impossível de adivinhar; só abre pelo backoffice (09/12/2026)
 
                 if (move_uploaded_file($tmp, "assets/img/" . $novoNome)) {
                     $stmtImg = $pdo->prepare("
@@ -348,6 +351,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sucesso) {
                     <?= te('pedidos.formulario.sucesso') ?><br>
                     <strong><?= te('pedidos.formulario.sucesso_codigo') ?></strong> <?= htmlspecialchars($codigoPedido) ?><br>
                     <?= te('pedidos.formulario.sucesso_nota') ?>
+                    <?php if (!empty($ficheirosRecusados)): ?>
+                        <br><strong>Não anexámos:</strong> <?= htmlspecialchars(implode(', ', $ficheirosRecusados)) ?>. Só aceitamos fotografias JPG, PNG ou WEBP até 10 MB, no máximo 5. Pode enviá-las por email para a Junta, com o código acima.
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 

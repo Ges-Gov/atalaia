@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026)
 /**
  * Endpoint do formulário de subscrição no rodapé (aparece em todas as
  * páginas) — fica num ficheiro à parte porque o footer.php já vai a meio
@@ -26,6 +27,7 @@ if (!empty($_SERVER['HTTP_REFERER'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    limitarEnvioPublico($pdo, 'newsletter', 10, 300);   // limite por IP guardado na BD (09/12/2026)
     $email = trim($_POST['email'] ?? '');
     $honeypot = trim($_POST['website'] ?? '');
 

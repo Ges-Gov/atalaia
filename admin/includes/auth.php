@@ -127,6 +127,7 @@ function adminPaginasAcoes(): array {
         'eliminar_ponto.php' => 'pontos.php', 'eliminar_associacao.php' => 'associacoes.php', 'eliminar_comercio.php' => 'comercio.php',
         'eliminar_documento.php' => 'documentos.php', 'eliminar_faq.php' => 'faqs.php', 'eliminar_alerta.php' => 'alertas.php',
         'eliminar_contacto.php' => 'contactos.php', 'eliminar_requerimento.php' => 'requerimentos.php',
+        'ficheiro_requerimento.php' => 'requerimentos.php', 'ficheiro_pedido.php' => 'pedidos.php',
         'newsletter-upload-imagem.php' => 'newsletter.php',
         'comercio-candidaturas.php' => 'comercio.php', 'comercio_candidatura_imagem.php' => 'comercio.php',   // Atalaia
     ];
@@ -134,7 +135,7 @@ function adminPaginasAcoes(): array {
 
 /** Páginas fora do menu completo, com a secção de permissões a que pertencem. */
 function adminPaginasSeccao(): array {
-    return ['denuncias.php' => 'denuncias', 'ver_denuncia.php' => 'denuncias'];
+    return ['denuncias.php' => 'denuncias', 'ver_denuncia.php' => 'denuncias', 'ficheiro_denuncia.php' => 'denuncias'];
 }
 
 /** Menu deste utilizador (o do seu tipo) — sem os filtros de «módulo escondido», que não são permissões. */

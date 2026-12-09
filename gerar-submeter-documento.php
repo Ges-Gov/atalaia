@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // nomes aleatórios, limites (09/12/2026)
 session_start();
 
 require_once "includes/mail_helper.php";
@@ -20,6 +21,7 @@ use Dompdf\Options;
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die("Acesso inválido.");
 }
+    limitarEnvioPublico($pdo, 'documento', 10, 300);   // limite por IP guardado na BD (09/12/2026)
 
 function limpar($v) {
     return htmlspecialchars(trim($v), ENT_QUOTES, 'UTF-8');
@@ -43,6 +45,8 @@ if (!$morada) $errosDoc['morada'] = 'Indique a sua morada completa (rua, número
 foreach (['cc_frente' => 'da frente', 'cc_verso' => 'do verso'] as $campoCc => $lado) {
     if (empty($_FILES[$campoCc]['name']) || ($_FILES[$campoCc]['error'] ?? 1) != 0) {
         $errosDoc[$campoCc] = "Junte uma foto ou PDF $lado do Cartão de Cidadão (JPG, PNG, WEBP ou PDF).";
+    } elseif (ficheiroEnviadoValido($_FILES[$campoCc]['tmp_name'], $_FILES[$campoCc]['name'], (int)$_FILES[$campoCc]['size'], ['jpg', 'jpeg', 'png', 'pdf', 'webp']) === null) {
+        $errosDoc[$campoCc] = "O ficheiro $lado do Cartão de Cidadão não foi aceite: tem de ser uma fotografia (JPG, PNG, WEBP) ou um PDF, até 10 MB.";   // 09/12/2026
     }
 }
 if ($errosDoc) {
@@ -208,7 +212,7 @@ Sujeito a validação pela Junta de Freguesia.
 ========================= */
 
 $options = new Options();
-$options->set('isRemoteEnabled', true);
+$options->set('isRemoteEnabled', false);   // o documento não carrega nada de fora (09/12/2026)
 
 $dompdf = new Dompdf($options);
 
@@ -224,7 +228,7 @@ if (!is_dir($pastaDocs)) {
     mkdir($pastaDocs, 0777, true);
 }
 
-$nomePdf = "documento_" . time() . ".pdf";
+$nomePdf = nomeFicheiroAleatorio("documento", "pdf");   // nome impossível de adivinhar; só abre pelo backoffice (09/12/2026)
 
 file_put_contents(
     $pastaDocs . $nomePdf,
@@ -269,11 +273,11 @@ foreach (['cc_frente', 'cc_verso'] as $campo) {
 
         $nomeOriginal = $_FILES[$campo]['name'];
 
-        $ext = strtolower(pathinfo($nomeOriginal, PATHINFO_EXTENSION));
+        $ext = ficheiroEnviadoValido($_FILES[$campo]['tmp_name'], $nomeOriginal, (int)$_FILES[$campo]['size'], $permitidas);   // pelo conteúdo, até 10 MB (09/12/2026)
 
-        if (in_array($ext, $permitidas)) {
+        if ($ext !== null) {
 
-            $novoNome = $campo . "_" . time() . "." . $ext;
+            $novoNome = nomeFicheiroAleatorio($campo, $ext);   // nome impossível de adivinhar; só abre pelo backoffice (09/12/2026)
 
             move_uploaded_file(
                 $_FILES[$campo]['tmp_name'],

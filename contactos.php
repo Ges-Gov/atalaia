@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/2026) ?>
 <?php require_once "includes/header.php"; ?>
 <?php require_once __DIR__ . "/includes/mapa.php"; ?>
 
@@ -35,6 +36,7 @@ $errosForm = [];
 $dadosForm = ['nome' => '', 'email' => '', 'telefone' => '', 'assunto' => '', 'mensagem' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_contacto'])) {
+    limitarEnvioPublico($pdo, 'contacto', 10, 300);   // limite por IP guardado na BD (09/12/2026)
     foreach ($dadosForm as $k => $v) $dadosForm[$k] = trim((string)($_POST[$k] ?? ''));
 
     $spam = ($_POST['website'] ?? '') !== ''                                   // campo-isco escondido

@@ -3,6 +3,7 @@ session_start();
 require_once "../includes/db.php";
 require_once "../includes/tema.php";
 require_once "../includes/config.php";
+require_once __DIR__ . "/../includes/seguranca.php";   // limite de tentativas e nova sessão no login (09/12/2026)
 
 $loginLogo = '';
 try {
@@ -63,12 +64,16 @@ $stmt = $pdo->prepare("
     LIMIT 1
 ");
 
-$stmt->execute([$user, $pass]);
-
-$admin = $stmt->fetch(PDO::FETCH_ASSOC);
+$bloqueio = loginBloqueado($pdo, 'admin', $user);
+$admin = false;
+if ($bloqueio === '') {
+    $stmt->execute([$user, $pass]);
+    $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+}
 
 if ($admin) {
 
+    loginCerto($pdo, 'admin', $user);
     $_SESSION['admin'] = $admin['username'];
 
     $_SESSION['admin_id'] = $admin['id'];
@@ -82,7 +87,8 @@ if ($admin) {
     else header("Location: dashboard.php");
     exit;
 } else {
-    $erro = "Utilizador ou password inválidos.";
+    if ($bloqueio === '') loginFalhou($pdo, 'admin', $user);
+    $erro = $bloqueio ?: "Utilizador ou password inválidos.";
 }
 
 

@@ -32,6 +32,15 @@ function submissaoRecente($chave, $segundos = 20) {
         return true;
     }
 
+    // 09/12/2026: também por IP na BD (sem cookies, o limite da sessão não contava): 10 por hora, 300 por dia no site
+    global $pdo;
+    if (isset($pdo) && $pdo instanceof PDO) {
+        require_once __DIR__ . '/seguranca.php';
+        if (!envioPublicoPermitido($pdo, (string)$chave, 10, 300)) {
+            return true;
+        }
+    }
+
     $_SESSION['ultimo_envio_' . $chave] = $agora;
     return false;
 }

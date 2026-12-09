@@ -463,7 +463,7 @@ $emailShareEvento = 'mailto:?subject=' . rawurlencode($tituloPartilhaEvento) . '
                     <?php foreach ($outrosEventos as $ev): ?>
                         <a class="evento-outros-item" href="/evento.php?id=<?= (int)$ev['id'] ?>">
                             <strong><?= htmlspecialchars($ev['titulo']) ?></strong>
-                            <small><?= date('d/m/Y H:i', strtotime($ev['data_evento'])) ?></small>
+                            <small><?= date(eventoDiaInteiro($ev) ? 'd/m/Y' : 'd/m/Y H:i', strtotime($ev['data_evento'])) ?></small>
                         </a>
                     <?php endforeach; ?>
                 </div>

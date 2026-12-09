@@ -313,7 +313,7 @@ $heroImagem = !empty($proximoEvento['imagem'])
                                             <?php endif; ?>
 
                                             <strong><?= htmlspecialchars($ev['titulo'] ?? 'Evento sem título') ?></strong>
-                                            <small><?= date('d/m/Y H:i', strtotime($ev['data_evento'])) ?></small>
+                                            <small><?= date(eventoDiaInteiro($ev) ? 'd/m/Y' : 'd/m/Y H:i', strtotime($ev['data_evento'])) ?></small>
 
                                             <?php if (!empty($ev['descricao'])): ?>
                                                 <p><?= htmlspecialchars(mb_substr(textoSimples($ev['descricao']), 0, 90)) ?>...</p>
@@ -357,7 +357,7 @@ $heroImagem = !empty($proximoEvento['imagem'])
 
                             <div class="evento-card-body">
                                 <h3><?= htmlspecialchars($e['titulo']) ?></h3>
-                                <small><i class="bi bi-calendar-event-fill"></i> <?= date('d/m/Y H:i', strtotime($e['data_evento'])) ?></small>
+                                <small><i class="bi bi-calendar-event-fill"></i> <?= date(eventoDiaInteiro($e) ? 'd/m/Y' : 'd/m/Y H:i', strtotime($e['data_evento'])) ?></small>
                                 <p><?= htmlspecialchars(mb_substr(textoSimples($e['descricao'] ?? ''), 0, 130)) ?><?= mb_strlen(strip_tags($e['descricao'] ?? '')) > 130 ? '...' : '' ?></p>
                                 <span class="evento-badge"><?= !empty($e['categoria']) ? htmlspecialchars($e['categoria']) : 'Evento' ?></span>
                             </div>

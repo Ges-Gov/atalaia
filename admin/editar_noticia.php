@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/imagem_upload.php";
 $adminPageTitle = "Editar Notícia";
 $adminActive = "noticias";
 require_once "includes/header.php";
@@ -7,8 +8,8 @@ require_once "../includes/categorias.php";
 function guardarImagemNoticia($file) {
     if (empty($file['name'])) return null;
     $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
-    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    if (!in_array($ext, $permitidas)) return null;
+    $ext = extensaoImagemEnviada($file, $permitidas);   // pelo conteúdo: o «.jfif» do Facebook é JPEG e grava-se como «.jpg» (07/12/2026)
+    if ($ext === null) { avisarImagemRecusada($file); return null; }
     $base = preg_replace('/[^a-zA-Z0-9\-_]/', '-', pathinfo($file['name'], PATHINFO_FILENAME));
     $nome = 'noticia-' . trim($base, '-') . '-' . time() . '-' . mt_rand(1000, 9999) . '.' . $ext;
     if (move_uploaded_file($file['tmp_name'], "../assets/img/" . $nome)) {
@@ -86,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmtImg = $pdo->prepare("INSERT INTO noticias_imagens (noticia_id, ficheiro, ordem) VALUES (?, ?, ?)");
         foreach ($_FILES['galeria']['name'] as $i => $nome) {
             if (empty($nome)) continue;
-            $f = ['name' => $_FILES['galeria']['name'][$i], 'tmp_name' => $_FILES['galeria']['tmp_name'][$i]];
+            $f = ['name' => $_FILES['galeria']['name'][$i], 'tmp_name' => $_FILES['galeria']['tmp_name'][$i], 'error' => $_FILES['galeria']['error'][$i]];
             $g = guardarImagemNoticia($f);
             if ($g) {
                 $stmtImg->execute([$id, $g, $i]);

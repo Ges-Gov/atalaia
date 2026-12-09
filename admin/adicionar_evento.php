@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/imagem_upload.php";
 require_once "includes/auth.php";
 require_once "../includes/db.php";
 require_once "../includes/galeria.php";
@@ -16,9 +17,10 @@ function uploadImagemEvento($campo) {
     }
 
     $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
-    $ext = strtolower(pathinfo($_FILES[$campo]['name'], PATHINFO_EXTENSION));
+    $ext = extensaoImagemEnviada($_FILES[$campo], $permitidas);   // pelo conteúdo: o «.jfif» do Facebook é JPEG e grava-se como «.jpg» (07/12/2026)
 
-    if (!in_array($ext, $permitidas)) {
+    if ($ext === null) {
+        avisarImagemRecusada($_FILES[$campo]);
         return null;
     }
 

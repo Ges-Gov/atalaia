@@ -244,3 +244,10 @@ if (!empty($_SESSION['aviso_admin'])): ?>
         <i class="bi bi-info-circle" aria-hidden="true"></i> <?= htmlspecialchars($_SESSION['aviso_admin']) ?>
     </div>
 <?php unset($_SESSION['aviso_admin']); endif; ?>
+
+<?php /* Imagem que não foi guardada (includes/imagem_upload.php, 07/12/2026) */
+if (!empty($_SESSION['aviso_admin_erro'])): ?>
+    <div class="admin-aviso adm-aviso" role="alert" style="background:#FDECEC;border:1px solid #E5A5A5;color:#7A1616">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <?= htmlspecialchars($_SESSION['aviso_admin_erro']) ?>
+    </div>
+<?php unset($_SESSION['aviso_admin_erro']); endif; ?>

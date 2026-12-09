@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/imagem_upload.php";
 $adminPageTitle = "Galeria da página «A Freguesia»";
 $adminActive = "galeria-homepage";
 
@@ -50,11 +51,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ativo = isset($_POST['ativo']) ? 1 : 0;
 
     if (!empty($_FILES['imagem']['name'])) {
-        $ext = strtolower(pathinfo($_FILES['imagem']['name'], PATHINFO_EXTENSION));
         $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
+        $ext = extensaoImagemEnviada($_FILES['imagem'], $permitidas);   // pelo conteúdo: o «.jfif» do Facebook é JPEG e grava-se como «.jpg» (07/12/2026)
 
-        if (!in_array($ext, $permitidas)) {
-            $erro = "Formato inválido. Use JPG, PNG ou WEBP.";
+        if ($ext === null) {
+            $erro = motivoImagemRecusada($_FILES['imagem']) ?: "Formato inválido. Use JPG, PNG ou WEBP.";
         } else {
             $nomeImagem = "galeria_home_" . time() . "_" . rand(1000, 9999) . "." . $ext;
             $destino = __DIR__ . "/../assets/img/" . $nomeImagem;

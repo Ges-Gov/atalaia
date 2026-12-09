@@ -13,6 +13,9 @@
  * mais que uma vez no mesmo dia, ou o servidor reiniciar a meio).
  */
 
+// Só pela linha de comandos (cron do servidor): pela web dá 404 (09/12/2026)
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/newsletter.php';
 

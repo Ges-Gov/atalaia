@@ -201,10 +201,12 @@ function textoRicoEditor(): void {
         botao('bi-list-ul', 'Lista com marcas', function () { cmd('insertUnorderedList'); });
         botao('bi-list-ol', 'Lista numerada', function () { cmd('insertOrderedList'); });
         botao('bi-eraser', 'Limpar formatação', function () { cmd('removeFormat'); });
-        function sinc() {
+        // aoGravar === true: no envio do formulário não se avisa a página de alterações (o aviso «Tem alterações por
+        // guardar» do backoffice voltava a ligar-se e o browser perguntava «Sair do site?» ao gravar; 11/12/2026)
+        function sinc(aoGravar) {
             var vazio = area.textContent.replace(/ /g, ' ').trim() === '' && !area.querySelector('li');
             ta.value = vazio ? '' : area.innerHTML;
-            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            if (aoGravar !== true) ta.dispatchEvent(new Event('input', { bubbles: true }));
         }
         area.addEventListener('input', sinc);
         area.addEventListener('blur', sinc);
@@ -217,7 +219,7 @@ function textoRicoEditor(): void {
         ta.parentNode.insertBefore(caixa, ta);
         caixa.appendChild(barra); caixa.appendChild(area);
         if (ta.form) ta.form.addEventListener('submit', function (e) {
-            sinc();
+            sinc(true);
             if (obrigatorio && ta.value === '') { e.preventDefault(); area.focus(); alert('Escreva a mensagem.'); }
         });
     }

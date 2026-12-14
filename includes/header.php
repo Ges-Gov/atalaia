@@ -277,6 +277,13 @@ $sepBgImg = !empty($fundoSeparadorPagina)
                         <a href="/eventos.php">Eventos</a>
                         <a href="/galeria.php">Galeria de Imagens</a>
                         <a href="/freguesia-documentos.php">Documentos</a>
+                        <div class="dropdown-submenu">
+                            <a href="/recursos-humanos.php" class="submenu-main" aria-expanded="false">Recursos Humanos ▸</a>
+                            <div class="dropdown-submenu-content">
+                                <a href="/recursos-humanos.php?categoria=mapa_pessoal">Mapa de Pessoal</a>
+                                <a href="/procedimentos-concursais.php">Procedimentos Concursais</a>
+                            </div>
+                        </div>
                         <a href="/mapa.php">Mapa</a>
                     </nav>
                 </div>
@@ -297,15 +304,6 @@ $sepBgImg = !empty($fundoSeparadorPagina)
 
 
 
-<div class="dropdown-submenu">
-    <a href="/recursos-humanos.php" class="submenu-main" aria-expanded="false">
-        Recursos Humanos ▸
-    </a>
-    <div class="dropdown-submenu-content">
-        <a href="/recursos-humanos.php?categoria=mapa_pessoal">Mapa de Pessoal</a>
-<a href="/procedimentos-concursais.php">Procedimentos Concursais</a>
-    </div>
-</div>
 
 <a href="/livro-reclamacoes.php">Livro de Reclamações</a>
 

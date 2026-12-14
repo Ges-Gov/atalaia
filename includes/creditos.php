@@ -29,8 +29,8 @@ function creditoLicencaUrl(string $licenca): string
 /** Título da obra tirado da página do Commons («…/wiki/File:Praia_do_Pego.jpg» → «Praia do Pego»). */
 function creditoTitulo(string $url): string
 {
-    if (!preg_match('#/wiki/(?:File|Ficheiro|Image|Imagem):([^?\#]+)#i', $url, $m)) return '';
-    return trim(preg_replace('/\.(jpe?g|png|gif|webp|tiff?|svg)$/i', '', str_replace('_', ' ', rawurldecode($m[1]))));
+    if (!preg_match('#/wiki/(?:File|Ficheiro|Image|Imagem):([^?\#]+)#i', rawurldecode($url), $m)) return '';
+    return trim(preg_replace('/\.(jpe?g|png|gif|webp|tiff?|svg)$/i', '', str_replace('_', ' ', $m[1])));
 }
 
 /** Separa «Foto: Sara Jaques / Wikimedia Commons (CC BY-SA 4.0)» em [titular, licença, fonte]. */

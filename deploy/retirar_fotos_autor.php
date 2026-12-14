@@ -16,6 +16,11 @@
  *    - colunas que só têm o caminho da fotografia: ficam vazias (e o crédito ao lado também);
  *    - listas (JSON ou separadas por vírgulas) e HTML: tira só essa fotografia;
  *    - apaga o ficheiro e as miniaturas (os que estão no git ficam para o git: o commit já os apaga).
+ *
+ * Só alguns ficheiros (14/12/2026; fotografias CC sem fonte encontrada):
+ *   php deploy/retirar_fotos_autor.php "ficheiros:a.jpg,b.jpg" [--aplicar]
+ * Retira essas fotografias da mesma maneira, sem procurar autor nenhum.
+ * As miniaturas apagam-se mesmo que o original já tenha saído com o git pull.
  */
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -23,6 +28,8 @@ $padrao = $argv[1] ?? '';
 $aplicar = in_array('--aplicar', $argv, true);
 if ($padrao === '' || str_starts_with($padrao, '--')) { fwrite(STDERR, "Falta o padrão do autor.\n"); exit(1); }
 
+$soFicheiros = str_starts_with($padrao, 'ficheiros:')
+    ? array_values(array_filter(array_map(fn($n) => basename(trim($n)), explode(',', substr($padrao, 10))))) : [];
 $raiz = realpath(__DIR__ . '/..');
 chdir($raiz);
 require $raiz . '/includes/db.php';               // $pdo
@@ -55,7 +62,7 @@ $linhaDe = fn(string $t, $pk) => $pdo->query("SELECT * FROM {$q($t)} WHERE {$q($
 
 // 1. linhas que mencionam o autor
 $creditos = [];   // [tabela, pk, coluna]
-foreach ($tabelas as $t => $info) {
+foreach ($soFicheiros ? [] : $tabelas as $t => $info) {
     if (in_array($t, $ignorar, true) || !$info['pk'] || !$info['texto']) continue;
     foreach ($info['texto'] as $col) {
         $st = $pdo->prepare("SELECT {$q($info['pk'])} AS pk FROM {$q($t)} WHERE {$q($col)} REGEXP ?");
@@ -65,7 +72,7 @@ foreach ($tabelas as $t => $info) {
 }
 
 // 2. ficheiros dessas linhas: colunas com nome de imagem que tenham um nome de ficheiro de imagem (do próprio site)
-$ficheiros = [];  // nome base => true
+$ficheiros = array_fill_keys($soFicheiros, true);  // nome base => true
 foreach ($creditos as [$t, $pk, $col]) {
     foreach ($linhaDe($t, $pk) as $c => $v) {
         if (!is_string($v) || !preg_match('/ficheiro|imagem|foto|src|capa|img|fundo|banner/i', $c)) continue;
@@ -204,9 +211,9 @@ $dirs = ['assets/img', 'assets/img/galeria', 'assets/img/pontos', 'assets/img/me
 foreach (array_keys($ficheiros) as $n) {
     foreach ($dirs as $d) {
         $f = "$d/$n";
-        if (!is_file($raiz . '/' . $f)) continue;
-        $apagar[] = $f;
-        foreach (glob($raiz . '/assets/img/miniaturas/' . substr(md5('/' . $f), 0, 12) . '-*') ?: [] as $m) $apagar[] = substr($m, strlen($raiz) + 1);
+        $minis = glob($raiz . '/assets/img/miniaturas/' . substr(md5('/' . $f), 0, 12) . '-*') ?: [];   // ficam mesmo sem o original (já saiu com o pull)
+        if (is_file($raiz . '/' . $f)) $apagar[] = $f;
+        foreach ($minis as $m) $apagar[] = substr($m, strlen($raiz) + 1);
     }
 }
 $apagar = array_values(array_unique($apagar));

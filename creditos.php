@@ -67,8 +67,17 @@ $t = fn(string $chave): string => function_exists('te') ? te($chave) : htmlspeci
                         <div>
                             <?php if ($c['onde'] !== ''): ?><span class="credito-onde"><?= htmlspecialchars($c['onde']) ?></span><?php endif; ?>
                             <span class="credito-titular"><i class="bi bi-camera" aria-hidden="true"></i> <?= htmlspecialchars($c['titular']) ?></span>
+                            <?php
+                            // 14/12/2026: título, ligação para a licença e alterações — as licenças CC exigem os três, não só o nome
+                            $licUrl = creditoLicencaUrl($c['licenca']);
+                            $tituloObra = creditoTitulo($c['fonte_url']);
+                            ?>
+                            <?php if ($tituloObra !== ''): ?><span class="credito-licenca">«<?= htmlspecialchars($tituloObra) ?>»</span><?php endif; ?>
                             <?php if ($c['licenca'] !== '' || $c['fonte'] !== ''): ?>
-                                <span class="credito-licenca"><?= htmlspecialchars(implode(' · ', array_filter([$c['fonte'], $c['licenca']]))) ?></span>
+                                <span class="credito-licenca"><?= htmlspecialchars($c['fonte']) ?><?= ($c['fonte'] !== '' && $c['licenca'] !== '') ? ' · ' : '' ?><?php if ($licUrl !== ''): ?><a href="<?= htmlspecialchars($licUrl) ?>" target="_blank" rel="license noopener"><?= htmlspecialchars($c['licenca']) ?></a><?php else: ?><?= htmlspecialchars($c['licenca']) ?><?php endif; ?></span>
+                            <?php endif; ?>
+                            <?php if ($licUrl !== '' && preg_match('/\bCC\s*BY/i', $c['licenca'])): ?>
+                                <span class="credito-licenca">Alterações: redimensionada e, nalguns casos, recortada para este site<?= preg_match('/-SA/i', $c['licenca']) ? '; a versão adaptada fica sob a mesma licença' : '' ?>.</span>
                             <?php endif; ?>
                             <?php if ($c['nota'] !== ''): ?><span class="credito-licenca"><?= htmlspecialchars($c['nota']) ?></span><?php endif; ?>
                             <?php if (preg_match('#^https?://#i', $c['fonte_url'])): ?><a href="<?= htmlspecialchars($c['fonte_url']) ?>" target="_blank" rel="noopener">Ver a imagem original <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a><?php endif; ?>

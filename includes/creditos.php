@@ -12,6 +12,27 @@
 
 require_once __DIR__ . "/galeria.php"; // imagemGaleriaUrl(), miniaturaImagem()
 
+/**
+ * Endereço da licença (14/12/2026): as licenças CC obrigam a dar a ligação para a licença, não só o nome.
+ * «CC BY-SA 2.0» → https://creativecommons.org/licenses/by-sa/2.0/ ; '' se não for uma licença conhecida.
+ */
+function creditoLicencaUrl(string $licenca): string
+{
+    if (preg_match('/\bCC0\b/i', $licenca)) return 'https://creativecommons.org/publicdomain/zero/1.0/';
+    if (preg_match('/\bCC\s*(BY(?:-(?:SA|NC|ND))*)\s*(\d\.\d)/i', $licenca, $m)) {
+        return 'https://creativecommons.org/licenses/' . strtolower($m[1]) . '/' . $m[2] . '/';
+    }
+    if (preg_match('/dom[íi]nio p[úu]blico|public domain/iu', $licenca)) return 'https://creativecommons.org/publicdomain/mark/1.0/';
+    return '';
+}
+
+/** Título da obra tirado da página do Commons («…/wiki/File:Praia_do_Pego.jpg» → «Praia do Pego»). */
+function creditoTitulo(string $url): string
+{
+    if (!preg_match('#/wiki/(?:File|Ficheiro|Image|Imagem):([^?\#]+)#i', $url, $m)) return '';
+    return trim(preg_replace('/\.(jpe?g|png|gif|webp|tiff?|svg)$/i', '', str_replace('_', ' ', rawurldecode($m[1]))));
+}
+
 /** Separa «Foto: Sara Jaques / Wikimedia Commons (CC BY-SA 4.0)» em [titular, licença, fonte]. */
 function creditoPartes(string $texto): array
 {

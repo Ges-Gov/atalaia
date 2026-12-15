@@ -193,6 +193,7 @@ $anosLista = $pdo->query("SELECT DISTINCT YEAR(data_documento) AS ano FROM docum
 .docs-filter-btn,
 .docs-clear-btn{
     height:58px;
+    box-sizing:border-box; /* 15/12/2026: o contorno do «Limpar» deixava-o 2 px mais alto que o «Filtrar» */
     border-radius:16px;
     border:0;
     padding:0 24px;

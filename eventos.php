@@ -83,6 +83,77 @@ function eventoDataCurta(array $e): string
     return $txt;
 }
 
+// 15/12/2026 (Grândola): o painel da esquerda mostra o evento escolhido no calendário (?evento=ID, ou sem recarregar com
+// JS — cada evento do mês tem o seu painel num <template>); sem cartaz, o painel mostra a data em grande e a descrição.
+function eventoEstado(array $e): string
+{
+    $agora = time();
+    $ini = strtotime($e['data_evento']);
+    $fim = !empty($e['data_fim']) ? strtotime($e['data_fim']) : 0;
+    if ($ini > $agora) return 'futuro';
+    if ($fim > $agora) return 'decorrer';
+    return 'realizado';
+}
+function painelEvento(?array $e, ?array $proximo): string
+{
+    if (!$e) {
+        return '<article class="evento-feature-insane evento-vidro evento-vidro--sem-img"><div class="evento-vidro__info">'
+            . '<span class="evento-feature-badge">' . te('eventos.destaque.etiqueta') . '</span>'
+            . '<h2>' . te('eventos.destaque.vazio_titulo') . '</h2><p>' . te('eventos.destaque.vazio_texto') . '</p></div></article>';
+    }
+    $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES);
+    $estado = eventoEstado($e);
+    $img = !empty($e['imagem']) ? '/assets/img/' . $e['imagem'] : '';
+    if ($estado === 'realizado') $etiqueta = 'Evento realizado';
+    elseif ($estado === 'decorrer') $etiqueta = 'A decorrer';
+    elseif ($proximo && (int) $proximo['id'] === (int) $e['id']) $etiqueta = te('eventos.destaque.etiqueta');
+    else $etiqueta = 'Evento selecionado';
+    $ini = strtotime($e['data_evento']);
+    $sem = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    $mes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    $txt = textoSimples($e['descricao'] ?? '');
+    if (mb_strlen($txt) > 230) $txt = rtrim(mb_substr($txt, 0, 230), " ,.;:") . '…';
+
+    $o = '<article class="evento-feature-insane evento-vidro' . ($img === '' ? ' evento-vidro--sem-img' : '') . '" data-evento-id="' . (int) $e['id'] . '"'
+       . ($img !== '' ? ' style="--cartaz:url(\'' . $h($img) . '\')"' : '') . '><div class="evento-vidro__info">'
+       . '<span class="evento-feature-badge">' . $h($etiqueta) . '</span>';
+    if ($img === '') {
+        $o .= '<div class="evento-vidro__data" aria-hidden="true"><strong>' . (int) date('j', $ini) . '</strong><span><span class="evento-vidro__mes">'
+            . $mes[(int) date('n', $ini) - 1] . ' ' . date('Y', $ini) . '</span>' . $sem[(int) date('w', $ini)] . '</span></div>';
+    }
+    $o .= '<h2 tabindex="-1">' . $h($e['titulo']) . '</h2><div class="evento-vidro__faixa"><span><i class="bi bi-calendar-event" aria-hidden="true"></i>'
+        . $h(eventoDataCurta($e)) . '</span>';
+    if ($estado === 'futuro') {
+        $o .= '<span class="evento-countdown" data-evento="' . $h($e['data_evento']) . '">' . te('eventos.destaque.a_calcular') . '</span>';
+    } else {
+        $o .= '<span class="evento-countdown">' . ($estado === 'decorrer' ? 'A decorrer' : 'Já se realizou') . '</span>';
+    }
+    $o .= '</div>';
+    if (!empty($e['local'])) {
+        $o .= '<p class="evento-vidro__local"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>' . $h($e['local']) . '</span></p>';
+    }
+    if ($txt !== '') $o .= '<p class="evento-vidro__texto">' . $h($txt) . '</p>';
+    $o .= '<div class="evento-vidro__acoes"><a class="ev-p" href="/evento.php?id=' . (int) $e['id'] . '">'
+        . trim(str_replace('→', '', te('eventos.destaque.botao'))) . '</a>';
+    if ($estado !== 'realizado') {
+        $o .= '<a class="ev-s" href="' . $h(eventoLinkGoogle($e)) . '" target="_blank" rel="noopener">Adicionar ao calendário <i class="bi bi-arrow-right" aria-hidden="true"></i></a>';
+    }
+    $o .= '</div></div>';
+    if ($img !== '') {
+        $o .= '<button type="button" class="evento-vidro__cartaz" data-cartaz-abrir data-src="' . $h($img) . '" data-alt="Cartaz: ' . $h($e['titulo'])
+            . '" aria-label="Ver o cartaz de «' . $h($e['titulo']) . '» em grande"><img src="' . $h($img) . '" alt="Cartaz: ' . $h($e['titulo'])
+            . '" loading="lazy" decoding="async"></button>';
+    }
+    return $o . '</article>';
+}
+
+$eventoSel = $proximoEvento ?: null;
+if (!empty($_GET['evento'])) {
+    $st = $pdo->prepare("SELECT * FROM eventos WHERE id = ?");
+    $st->execute([(int) $_GET['evento']]);
+    $eventoSel = $st->fetch(PDO::FETCH_ASSOC) ?: $eventoSel;
+}
+
 $heroImagem = !empty($proximoEvento['imagem'])
     ? "/assets/img/" . $proximoEvento['imagem']
     : "/assets/img/freguesia-1.jpg";
@@ -219,6 +290,21 @@ $heroImagem = !empty($proximoEvento['imagem'])
   .evento-vidro__info{align-content:start}
 }
 @media (prefers-reduced-motion: reduce){.evento-vidro__cartaz,.evento-vidro__acoes .ev-s,.evento-vidro__acoes .ev-s .bi{transition:none}}
+/* 15/12/2026 (Grândola): painel do evento escolhido no calendário; sem cartaz, a data em grande e a descrição enchem o cartão */
+.evento-vidro__texto{margin:0;color:#d5dde8;font-size:15px;line-height:1.65}
+.evento-vidro.evento-vidro--sem-img{display:flex;flex-direction:column;justify-content:flex-start;background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--cor-principal) 70%,transparent) 0%,transparent 60%),linear-gradient(160deg,#20262c 0%,#11151B 100%)}
+.evento-vidro--sem-img .evento-vidro__info{display:flex;flex-direction:column;gap:16px;flex:1}
+.evento-vidro--sem-img .evento-vidro__acoes{margin-top:auto;padding-top:8px}
+.evento-vidro__data{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:22px;background:#1f262d;background:color-mix(in srgb,var(--cor-principal) 22%,#161b21);border:1px solid rgba(255,255,255,.14);width:max-content;max-width:100%}
+.evento-vidro__data strong{font-size:64px;line-height:.9;font-weight:800;color:#f6d987;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.evento-vidro__data span{display:grid;gap:4px;color:#e6ebf3;font-size:15px;line-height:1.2}
+.evento-vidro__data .evento-vidro__mes{font-size:19px;font-weight:700;color:#fff;text-transform:capitalize}
+.evento-vidro h2:focus{outline:none}
+.evento-vidro h2:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:6px}
+.agenda-day-insane.has-event{cursor:pointer}
+.agenda-day-insane.is-selecionado{box-shadow:0 0 0 3px var(--cor-secundaria,#C9A227),0 14px 30px rgba(17,21,27,.25)}
+.agenda-day-insane.sem-tooltip .agenda-tooltip-insane{opacity:0!important;pointer-events:none!important}
+@media(max-width:760px){.evento-vidro__data strong{font-size:48px}.evento-vidro__data{padding:14px 18px}}
 </style>
 
 <div class="eventos-page-insane">
@@ -237,41 +323,15 @@ $heroImagem = !empty($proximoEvento['imagem'])
 
         <div class="agenda-top-grid-insane">
 
-            <?php /* 13/11/2026: «vidro sobre o cartaz» (o cartaz inteiro à direita, desfocado no fundo, abre em grande) */
-                  $evImg = ($proximoEvento && !empty($proximoEvento['imagem'])) ? '/assets/img/' . $proximoEvento['imagem'] : ''; ?>
-            <article class="evento-feature-insane evento-vidro<?= $evImg === '' ? ' evento-vidro--sem-img' : '' ?>"<?= $evImg !== '' ? ' style="--cartaz:url(\'' . htmlspecialchars($evImg, ENT_QUOTES) . '\')"' : '' ?>>
-                <div class="evento-vidro__info">
-                    <span class="evento-feature-badge"><?= te('eventos.destaque.etiqueta') ?></span>
-                    <?php if ($proximoEvento): ?>
-                        <h2><?= htmlspecialchars($proximoEvento['titulo']) ?></h2>
-                        <div class="evento-vidro__faixa">
-                            <span><i class="bi bi-calendar-event" aria-hidden="true"></i><?= htmlspecialchars(eventoDataCurta($proximoEvento)) ?></span>
-                            <span class="evento-countdown" data-evento="<?= htmlspecialchars($proximoEvento['data_evento']) ?>"><?= te('eventos.destaque.a_calcular') ?></span>
-                        </div>
-                        <?php if (!empty($proximoEvento['local'])): ?>
-                            <p class="evento-vidro__local"><i class="bi bi-geo-alt" aria-hidden="true"></i><span><?= htmlspecialchars($proximoEvento['local']) ?></span></p>
-                        <?php endif; ?>
-                        <div class="evento-vidro__acoes">
-                            <a class="ev-p" href="/evento.php?id=<?= (int)$proximoEvento['id'] ?>"><?= trim(str_replace('→', '', te('eventos.destaque.botao'))) ?></a>
-                            <a class="ev-s" href="<?= htmlspecialchars(eventoLinkGoogle($proximoEvento)) ?>" target="_blank" rel="noopener">Adicionar ao calendário <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                        </div>
-                    <?php else: ?>
-                        <h2><?= te('eventos.destaque.vazio_titulo') ?></h2>
-                        <p><?= te('eventos.destaque.vazio_texto') ?></p>
-                    <?php endif; ?>
-                </div>
-                <?php if ($evImg !== ''): ?>
-                    <button type="button" class="evento-vidro__cartaz" data-cartaz-abrir aria-label="Ver o cartaz de «<?= htmlspecialchars($proximoEvento['titulo']) ?>» em grande">
-                        <img src="<?= htmlspecialchars($evImg) ?>" alt="Cartaz: <?= htmlspecialchars($proximoEvento['titulo']) ?>" loading="lazy" decoding="async">
-                    </button>
-                <?php endif; ?>
-            </article>
-            <?php if ($evImg !== ''): ?>
-                <dialog class="evento-cartaz-janela" id="eventoCartazJanela" aria-label="Cartaz do evento">
-                    <img src="<?= htmlspecialchars($evImg) ?>" alt="Cartaz: <?= htmlspecialchars($proximoEvento['titulo']) ?>">
-                    <button type="button" aria-label="Fechar" data-cartaz-fechar>&times;</button>
-                </dialog>
-            <?php endif; ?>
+            <?php /* 13/11/2026: «vidro sobre o cartaz»; 15/12/2026: o evento escolhido no calendário aparece aqui */ ?>
+            <?= painelEvento($eventoSel, $proximoEvento ?: null) ?>
+            <dialog class="evento-cartaz-janela" id="eventoCartazJanela" aria-label="Cartaz do evento">
+                <img src="data:," alt="">
+                <button type="button" aria-label="Fechar" data-cartaz-fechar>&times;</button>
+            </dialog>
+            <?php foreach ($eventosMes as $ev): ?>
+                <template id="painel-ev-<?= (int)$ev['id'] ?>"><?= painelEvento($ev, $proximoEvento ?: null) ?></template>
+            <?php endforeach; ?>
 
             <article class="agenda-month-insane" id="agenda">
                 <div class="agenda-month-head-insane">
@@ -298,7 +358,8 @@ $heroImagem = !empty($proximoEvento['imagem'])
                         $isHoje = date('Y-m-d') === date('Y-m-d', strtotime("$ano-$mes-$dia"));
                         ?>
 
-                        <div class="agenda-day-insane <?= $temEventos ? 'has-event' : '' ?> <?= $isHoje ? 'today' : '' ?>">
+                        <?php $diaSel = $temEventos && $eventoSel && in_array((int)$eventoSel['id'], array_map(fn($x) => (int)$x['id'], $eventosPorDia[$dia]), true); ?>
+                        <div class="agenda-day-insane <?= $temEventos ? 'has-event' : '' ?> <?= $isHoje ? 'today' : '' ?><?= $diaSel ? ' is-selecionado' : '' ?>"<?= $temEventos ? ' data-ev1="' . (int)$eventosPorDia[$dia][0]['id'] . '"' : '' ?>>
                             <strong><?= $dia ?></strong>
 
                             <?php if ($temEventos): ?>
@@ -307,7 +368,7 @@ $heroImagem = !empty($proximoEvento['imagem'])
                                     <span class="negrito"><?= te('eventos.calendario.dia') ?></span>
 
                                     <?php foreach ($eventosPorDia[$dia] as $ev): ?>
-                                        <a class="tooltip-event-card" href="/evento.php?id=<?= (int)$ev['id'] ?>">
+                                        <a class="tooltip-event-card" href="/evento.php?id=<?= (int)$ev['id'] ?>" data-ev="<?= (int)$ev['id'] ?>">
                                             <?php if (!empty($ev['imagem'])): ?>
                                                 <img class="tooltip-event-img" src="/assets/img/<?= htmlspecialchars($ev['imagem']) ?>" alt="<?= htmlspecialchars($ev['titulo'] ?? 'Evento') ?>" style="object-position:<?= (int)($ev['imagem_foco_x'] ?? 50) ?>% <?= (int)($ev['imagem_foco_y'] ?? 50) ?>%">
                                             <?php endif; ?>
@@ -372,38 +433,72 @@ $heroImagem = !empty($proximoEvento['imagem'])
 </div>
 
 <script>
+// Contagem decrescente de todos os painéis (também dos que entram depois de escolher um evento no calendário)
+function eventosAtualizarContagens(raiz) {
+    (raiz || document).querySelectorAll(".evento-countdown[data-evento]").forEach(function (el) {
+        const distancia = new Date(el.dataset.evento.replace(" ", "T")).getTime() - Date.now();
+        if (distancia <= 0) { el.textContent = "O evento já começou"; return; }
+        const dias = Math.floor(distancia / 86400000), horas = Math.floor((distancia / 3600000) % 24), minutos = Math.floor((distancia / 60000) % 60);
+        el.textContent = "Faltam " + dias + (dias === 1 ? " dia, " : " dias, ") + horas + "h " + minutos + "min";
+    });
+}
 document.addEventListener("DOMContentLoaded", function () {
-    const countdown = document.querySelector(".evento-countdown");
-    if (!countdown) return;
-    const dataEvento = new Date(countdown.dataset.evento).getTime();
-
-    function atualizarCountdown() {
-        const agora = new Date().getTime();
-        const distancia = dataEvento - agora;
-
-        if (distancia <= 0) {
-            countdown.textContent = "O evento já começou";
-            return;
-        }
-
-        const dias = Math.floor(distancia / (1000 * 60 * 60 * 24));
-        const horas = Math.floor((distancia / (1000 * 60 * 60)) % 24);
-        const minutos = Math.floor((distancia / (1000 * 60)) % 60);
-
-        countdown.textContent = "Faltam " + dias + " dias, " + horas + "h " + minutos + "min";
-    }
-
-    atualizarCountdown();
-    setInterval(atualizarCountdown, 60000);
+    eventosAtualizarContagens();
+    setInterval(eventosAtualizarContagens, 60000);
 });
 
-// 13/11/2026: o cartaz do próximo evento abre em grande (fecha com Esc, no ×, ou ao clicar na imagem/fora dela)
+// 13/11/2026: o cartaz abre em grande (fecha com Esc, no ×, ou ao clicar); 15/12/2026: delegado, serve qualquer painel
 document.addEventListener("DOMContentLoaded", function () {
     const janela = document.getElementById("eventoCartazJanela");
-    const abrir = document.querySelector("[data-cartaz-abrir]");
-    if (!janela || !abrir || typeof janela.showModal !== "function") return;
-    abrir.addEventListener("click", function () { janela.showModal(); });
+    if (!janela || typeof janela.showModal !== "function") return;
+    const img = janela.querySelector("img");
+    document.addEventListener("click", function (e) {
+        const b = e.target.closest("[data-cartaz-abrir]");
+        if (!b) return;
+        img.src = b.dataset.src; img.alt = b.dataset.alt || "";
+        janela.showModal();
+    });
     janela.addEventListener("click", function () { janela.close(); });
+});
+
+// 15/12/2026: clique (botão esquerdo) num evento do calendário → aparece no painel da esquerda, sem sair da página.
+// Ctrl/Cmd/Shift-clique e o botão do meio continuam a abrir a página do evento.
+document.addEventListener("DOMContentLoaded", function () {
+    const grade = document.querySelector(".agenda-calendar-insane");
+    if (!grade) return;
+    const reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function mostrar(id, doTeclado, dia) {
+        const t = document.getElementById("painel-ev-" + id);
+        const atual = document.querySelector(".evento-feature-insane");
+        if (!t || !atual) return false;
+        const novo = t.content.firstElementChild.cloneNode(true);
+        atual.replaceWith(novo);
+        eventosAtualizarContagens(novo);
+        grade.querySelectorAll(".is-selecionado").forEach(function (d) { d.classList.remove("is-selecionado"); });
+        if (dia) { dia.classList.add("is-selecionado", "sem-tooltip"); dia.addEventListener("mouseleave", function () { dia.classList.remove("sem-tooltip"); }, { once: true }); }
+        const u = new URL(location.href);
+        u.searchParams.set("evento", id); u.hash = "";
+        history.replaceState(null, "", u);
+        // desce/sobe até ao painel, descontando o cabeçalho fixo (que de outro modo o tapa nos telemóveis)
+        const cab = document.querySelector(".site-header");
+        const topoLivre = cab ? Math.max(0, cab.getBoundingClientRect().bottom) + 12 : 12;
+        const r = novo.getBoundingClientRect();
+        if (r.top < topoLivre || r.top > window.innerHeight * 0.6) {
+            window.scrollTo({ top: window.scrollY + r.top - topoLivre, behavior: reduzir ? "auto" : "smooth" });
+        }
+        if (doTeclado) novo.querySelector("h2").focus({ preventScroll: true });
+        return true;
+    }
+    grade.addEventListener("click", function (e) {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const dia = e.target.closest(".agenda-day-insane.has-event");
+        const cartao = e.target.closest(".tooltip-event-card");
+        if (cartao) {
+            if (mostrar(cartao.dataset.ev, e.detail === 0, dia)) { e.preventDefault(); cartao.blur(); }
+        } else if (dia) {
+            mostrar(dia.dataset.ev1, false, dia);
+        }
+    });
 });
 </script>
 

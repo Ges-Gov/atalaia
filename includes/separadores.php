@@ -93,10 +93,16 @@ function fundoSeparadorImg($paginaAtual) {
     }
     static $slide = null;
     if ($slide === null) {
-        try {
-            $slide = (string)$pdo->query("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' ORDER BY COALESCE(ordem, 999999), id LIMIT 1")->fetchColumn();
+        try {   // sem os slides temporários que já terminaram (migração 098)
+            $st = $pdo->prepare("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' AND (visivel_ate IS NULL OR visivel_ate >= ?) ORDER BY COALESCE(ordem, 999999), id LIMIT 1");
+            $st->execute([(new DateTime('now', new DateTimeZone('Europe/Lisbon')))->format('Y-m-d')]);
+            $slide = (string)$st->fetchColumn();
         } catch (Exception $e) {
-            $slide = '';
+            try {
+                $slide = (string)$pdo->query("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' ORDER BY COALESCE(ordem, 999999), id LIMIT 1")->fetchColumn();
+            } catch (Exception $e) {
+                $slide = '';
+            }
         }
     }
     return ($slide !== '' && is_file(__DIR__ . '/../assets/img/' . $slide)) ? '/assets/img/' . $slide : '';

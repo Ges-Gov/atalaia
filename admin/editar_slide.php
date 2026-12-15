@@ -22,6 +22,7 @@ if ($_POST) {
     $link_destino = trim($_POST['link_destino'] ?? '');
     $ativo = isset($_POST['ativo']) ? 1 : 0;
     [$tipo, $videoUrl, $videoAjuste, $videoFormato, $erroVideo] = slideVideoDoPost();
+    [$visivelAte, $erroAte] = slideTemporarioDoPost($slide['visivel_ate'] ?? null);
     // Antes gravava-se com o NOME ORIGINAL do browser e sem validar a extensão
     // (ver includes/galeria.php). O helper valida, gera nome único e confere a escrita.
     [$imagem, $erroImg] = guardarImagemSimples($_FILES['imagem'] ?? [], 'slide', (string)$slide['imagem']);
@@ -34,6 +35,10 @@ if ($_POST) {
         $erro = $erroVideo;
     }
 
+    if ($erroAte !== '') {
+        $erro = $erroAte;
+    }
+
     if ($titulo === '') {
         $erro = 'Indique o título do slide.';
     }
@@ -43,10 +48,10 @@ if ($_POST) {
         $stmt = $pdo->prepare("
             UPDATE slides_homepage
             SET titulo = ?, subtitulo = ?, imagem = ?, link_destino = ?, ativo = ?,
-                tipo = ?, video_url = ?, video_ajuste = ?, video_formato = ?
+                tipo = ?, video_url = ?, video_ajuste = ?, video_formato = ?, visivel_ate = ?
             WHERE id = ?
         ");
-        $stmt->execute([$titulo, $subtitulo, $imagem, $link_destino, $ativo, $tipo, $videoUrl, $videoAjuste, $videoFormato, $id]);
+        $stmt->execute([$titulo, $subtitulo, $imagem, $link_destino, $ativo, $tipo, $videoUrl, $videoAjuste, $videoFormato, $visivelAte, $id]);
         reordenarSlides($pdo, $id, posicaoSlidePedida() ?? (int)($slide['ordem'] ?? 0) ?: null);
 
         header("Location: slides.php");
@@ -112,6 +117,8 @@ require_once "includes/header.php";
             <input type="checkbox" name="ativo" <?= !empty($slide['ativo']) ? 'checked' : '' ?>>
             Slide ativo
         </label>
+
+        <?php slideTemporarioCampos($_POST ? ['temporario' => isset($_POST['temporario']), 'visivel_ate' => $_POST['visivel_ate'] ?? ''] : $slide); ?>
 
         <div class="actions">
             <button class="btn" type="submit">Guardar Alterações</button>

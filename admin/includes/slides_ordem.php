@@ -41,6 +41,53 @@ function slideVideoDoPost(): array
     return [$tipo, $tipo === 'video' ? $url : null, $ajuste, $formato, $erro];
 }
 
+/**
+ * Slide temporário (15/12/2026, migração 098): um slide de época (Natal, festas…) sai sozinho do site depois do dia
+ * escolhido em «Mostrar até» (o próprio dia ainda aparece). Devolve [visivel_ate ou null, erro].
+ * $atual é o valor já gravado: se a data já passou mas não foi mudada, grava-se na mesma (para se poder editar o resto).
+ */
+function slideTemporarioDoPost(?string $atual = null): array
+{
+    if (!isset($_POST['temporario'])) return [null, ''];
+    $ate = trim((string)($_POST['visivel_ate'] ?? ''));
+    $d = DateTime::createFromFormat('!Y-m-d', $ate);
+    if ($ate === '' || !$d || $d->format('Y-m-d') !== $ate) {
+        return [null, 'Indique até que dia o slide aparece no site (por exemplo, 8 de janeiro) ou desmarque «Slide temporário».'];
+    }
+    $hoje = (new DateTime('now', new DateTimeZone('Europe/Lisbon')))->format('Y-m-d');
+    if ($ate < $hoje && $ate !== $atual) {
+        return [null, 'A data de «Mostrar até» já passou. Escolha hoje ou um dia a seguir.'];
+    }
+    return [$ate, ''];
+}
+
+/** Caixa «Slide temporário» + data — usada em adicionar/editar slide */
+function slideTemporarioCampos(array $s = []): void
+{
+    $ate = (string)($s['visivel_ate'] ?? '');
+    $ligado = $ate !== '' || !empty($s['temporario']);
+    ?>
+    <label class="check">
+        <input type="checkbox" name="temporario" value="1" data-slide-temporario <?= $ligado ? 'checked' : '' ?>>
+        Slide temporário (Natal, festas, um evento…)
+    </label>
+    <div class="slide-video" data-slide-ate <?= $ligado ? '' : 'hidden' ?>>
+        <label for="visivelAte">Mostrar até (inclusive)</label>
+        <input type="date" id="visivelAte" name="visivel_ate" value="<?= htmlspecialchars($ate) ?>" aria-describedby="visivelAteAjuda">
+        <small id="visivelAteAjuda">O slide aparece no site até ao fim deste dia e no dia seguinte sai sozinho. Fica guardado aqui, oculto, para se voltar a usar noutro ano (basta mudar a data).</small>
+    </div>
+    <script>
+    (function () {
+        var caixa = document.querySelector('[data-slide-temporario]'), bloco = document.querySelector('[data-slide-ate]');
+        caixa.addEventListener('change', function () {
+            bloco.hidden = !caixa.checked;
+            if (caixa.checked) document.getElementById('visivelAte').focus();
+        });
+    })();
+    </script>
+    <?php
+}
+
 /** Campos do formulário (tipo, link, ajuste, formato) — usados em adicionar/editar slide */
 function slideVideoCampos(array $s = []): void
 {

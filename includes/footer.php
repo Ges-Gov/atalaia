@@ -8,9 +8,15 @@
    do rodapé anterior; redes sociais só as preenchidas em configuracoes_site. */
 $rodapeImagem = temaConfig('footer_imagem', '');
 if ($rodapeImagem === '' && isset($pdo)) {
-    try {
-        $rodapeImagem = (string) $pdo->query("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' ORDER BY COALESCE(ordem, 999999), id LIMIT 1")->fetchColumn();
-    } catch (Exception $e) { $rodapeImagem = ''; }
+    try {   // sem os slides temporários que já terminaram (migração 098)
+        $st = $pdo->prepare("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' AND (visivel_ate IS NULL OR visivel_ate >= ?) ORDER BY COALESCE(ordem, 999999), id LIMIT 1");
+        $st->execute([(new DateTime('now', new DateTimeZone('Europe/Lisbon')))->format('Y-m-d')]);
+        $rodapeImagem = (string) $st->fetchColumn();
+    } catch (Exception $e) {
+        try {
+            $rodapeImagem = (string) $pdo->query("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' ORDER BY COALESCE(ordem, 999999), id LIMIT 1")->fetchColumn();
+        } catch (Exception $e) { $rodapeImagem = ''; }
+    }
 }
 // as mesmas redes do menu (includes/redes.php, configuradas em Sistema › Configurações)
 $rodapeRedes = array_map(fn($r) => [$r['nome'], $r['url'], $r['icone']], function_exists('redesSociais') ? redesSociais() : []);

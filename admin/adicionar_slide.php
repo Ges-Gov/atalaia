@@ -12,6 +12,7 @@ if ($_POST) {
     $link_destino = trim($_POST['link_destino'] ?? '');
     $ativo = isset($_POST['ativo']) ? 1 : 0;
     [$tipo, $videoUrl, $videoAjuste, $videoFormato, $erroVideo] = slideVideoDoPost();
+    [$visivelAte, $erroAte] = slideTemporarioDoPost();
 
     // Antes gravava-se o ficheiro com o NOME ORIGINAL vindo do browser e sem validar
     // a extensão: dois "foto.jpg" sobrepunham-se, e um "x.php" ficava executável em
@@ -26,6 +27,10 @@ if ($_POST) {
         $erro = $erroVideo;
     }
 
+    if ($erroAte !== '') {
+        $erro = $erroAte;
+    }
+
     if ($titulo === '') {
         $erro = 'Indique o título do slide.';
     }
@@ -35,10 +40,10 @@ if ($_POST) {
     // mesma, a apontar para uma imagem inexistente.
     if ($erro === '') {
         $stmt = $pdo->prepare("
-            INSERT INTO slides_homepage (titulo, subtitulo, imagem, link_destino, ativo, tipo, video_url, video_ajuste, video_formato)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO slides_homepage (titulo, subtitulo, imagem, link_destino, ativo, tipo, video_url, video_ajuste, video_formato, visivel_ate)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
-        $stmt->execute([$titulo, $subtitulo, $imagem, $link_destino, $ativo, $tipo, $videoUrl, $videoAjuste, $videoFormato]);
+        $stmt->execute([$titulo, $subtitulo, $imagem, $link_destino, $ativo, $tipo, $videoUrl, $videoAjuste, $videoFormato, $visivelAte]);
         reordenarSlides($pdo, (int)$pdo->lastInsertId(), posicaoSlidePedida());
 
         header("Location: slides.php");
@@ -93,6 +98,8 @@ require_once "includes/header.php";
             <input type="checkbox" name="ativo" checked>
             Slide ativo
         </label>
+
+        <?php slideTemporarioCampos($_POST ? ['temporario' => isset($_POST['temporario']), 'visivel_ate' => $_POST['visivel_ate'] ?? ''] : []); ?>
 
         <div class="actions">
             <button class="btn" type="submit">Guardar Slide</button>

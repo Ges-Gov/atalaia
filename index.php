@@ -44,9 +44,16 @@ function youtubeEmbedHome($url) {
 }
 
 try {
-    $slides = $pdo->query("SELECT * FROM slides_homepage WHERE ativo = 1 ORDER BY COALESCE(ordem, 999999), id ASC")->fetchAll(PDO::FETCH_ASSOC);
-} catch (Exception $e) {   // migração 038 ainda não corrida
-    $slides = $pdo->query("SELECT * FROM slides_homepage WHERE ativo = 1 ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    // Slides temporários (15/12/2026, migração 098): saem sozinhos no dia a seguir a «Mostrar até»
+    $st = $pdo->prepare("SELECT * FROM slides_homepage WHERE ativo = 1 AND (visivel_ate IS NULL OR visivel_ate >= ?) ORDER BY COALESCE(ordem, 999999), id ASC");
+    $st->execute([(new DateTime('now', new DateTimeZone('Europe/Lisbon')))->format('Y-m-d')]);
+    $slides = $st->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {   // migração 098 ou 038 ainda não corrida
+    try {
+        $slides = $pdo->query("SELECT * FROM slides_homepage WHERE ativo = 1 ORDER BY COALESCE(ordem, 999999), id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Exception $e) {
+        $slides = $pdo->query("SELECT * FROM slides_homepage WHERE ativo = 1 ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
 
 /**

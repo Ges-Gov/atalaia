@@ -40,6 +40,7 @@ try {
 } catch (Exception $e) {   // migração 038 ainda não corrida
     $slides = $pdo->query("SELECT * FROM slides_homepage ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
 }
+$hojeSlides = (new DateTime('now', new DateTimeZone('Europe/Lisbon')))->format('Y-m-d');
 ?>
 
 <div class="admin-actions">
@@ -78,7 +79,15 @@ try {
                     <?php endif; ?>
                 </td>
 
-                <td><?= htmlspecialchars($s['titulo']) ?><?php if (($s['tipo'] ?? '') === 'video'): ?> <span class="estado-badge estado-confirmada" style="margin-left:6px"><i class="bi bi-youtube"></i> Vídeo</span><?php endif; ?></td>
+                <td><?= htmlspecialchars($s['titulo']) ?><?php if (($s['tipo'] ?? '') === 'video'): ?> <span class="estado-badge estado-confirmada" style="margin-left:6px"><i class="bi bi-youtube"></i> Vídeo</span><?php endif; ?>
+                    <?php if (!empty($s['visivel_ate'])): /* slide temporário (15/12/2026, migração 098) */
+                        $ateTxt = date('d/m/Y', strtotime($s['visivel_ate'])); ?>
+                        <?php if ($s['visivel_ate'] < $hojeSlides): ?>
+                            <br><span class="estado-badge estado-arquivado" style="margin-top:6px"><i class="bi bi-calendar-x" aria-hidden="true"></i> Terminou a <?= $ateTxt ?>: já não aparece no site</span>
+                        <?php else: ?>
+                            <br><span class="estado-badge estado-pendente" style="margin-top:6px"><i class="bi bi-calendar-event" aria-hidden="true"></i> Temporário: até <?= $ateTxt ?></span>
+                        <?php endif; ?>
+                    <?php endif; ?></td>
                 <td><?= htmlspecialchars($s['subtitulo'] ?? '') ?></td>
                 <td>
                     <?php if (!empty($s['link_destino'])): ?>

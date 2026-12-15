@@ -9674,3 +9674,42 @@ body .home-news-events-premium .premium-event-date .premium-event-ano{
 }
 body .home-news-events-premium .premium-event-date:has(.premium-event-ano) strong{ font-size: 23px; }
 body .home-news-events-premium .premium-event-date:has(.premium-event-ano) span{ margin-top: 3px; line-height: 1; }
+
+/* 15/12/2026: botões do cabeçalho no telemóvel e no tablet (≤1180 px) — lupa, modo escuro, notificações e
+   menu passam a ser círculos iguais de 40 px, alinhados ao centro (antes: 35, 34, 52 e 47 px). A lupa ganha o
+   mesmo contorno do botão do modo escuro; o menu e as notificações continuam cheios na cor da Junta. */
+@media (max-width: 1180px){
+    body .site-header :is(.mobile-search-toggle, .tema-toggle, .menu-toggle, .notif-btn){
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        padding: 0;
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        line-height: 1;
+        flex-shrink: 0;
+        box-shadow: none;
+    }
+    body .site-header .header-inner .mobile-search-toggle{ margin-left: auto; font-size: 18px; border: 1px solid #e2e8f0; }
+    body .site-header .header-inner .notif-header ~ .mobile-search-toggle{ margin-left: 0; }
+    body .site-header .header-inner .notif-header{ margin: 0 0 0 auto; }
+    body .site-header .tema-toggle{ font-size: 15px; }
+    body .site-header .menu-toggle{ font-size: 22px; }
+    body .site-header .notif-btn{ font-size: 18px; }
+    body .site-header .notif-btn:hover{ transform: none; }
+    body .site-header .notif-btn span{ top: -5px; right: -5px; min-width: 18px; height: 18px; font-size: 10px; }
+    body .site-header .notif-dropdown{ top: 50px; }
+    body .site-header .header-inner > :is(.notif-header, .mobile-search-toggle, .tema-toggle){ margin-right: 0; }
+    body.header-sobre-escuro .site-header .mobile-search-toggle{ border-color: rgba(255, 255, 255, .45); }
+    :root[data-tema="escuro"] body .site-header .mobile-search-toggle{ border-color: var(--escuro-borda); }
+}
+/* no computador, o sino das notificações (só com sessão de cidadão) fica redondo como o botão do modo escuro */
+@media (min-width: 1181px){
+    body .site-header .notif-btn{ width: 34px; height: 34px; border-radius: 999px; font-size: 15px; box-shadow: none; }
+    body .site-header .notif-btn:hover{ transform: none; }
+    body .site-header .notif-btn span{ top: -6px; right: -8px; min-width: 18px; height: 18px; font-size: 10px; }
+    body .site-header .notif-dropdown{ top: 46px; }
+}

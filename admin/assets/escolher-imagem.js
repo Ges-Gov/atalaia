@@ -75,7 +75,9 @@
             var b = el('button', 'ei-foto'); b.type = 'button'; b.dataset.u = f.u;
             b.setAttribute('aria-label', f.l + ' (' + f.o + ')');
             if (campoAtual && campoAtual.multiple) b.setAttribute('aria-pressed', escolhidas.indexOf(f.u) !== -1 ? 'true' : 'false');
-            var img = el('img'); img.src = f.u; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+            var img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+            img.onerror = function () { if (img.getAttribute('src') !== f.u) img.src = f.u; };   // sem miniatura: o original
+            img.src = f.m || f.u;
             var leg = el('span', 'ei-leg', f.l);
             var orig = el('small', null, f.o);
             b.appendChild(img); b.appendChild(leg); b.appendChild(orig);

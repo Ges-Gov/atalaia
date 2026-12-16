@@ -8868,7 +8868,7 @@ body:not(#_):not(#__) .req-side-card.dark .req-kicker{ color: color-mix(in srgb,
     .hoje__cabeca{ border-right: 0; border-bottom: 1px solid #eef1f4; padding: 9px 16px; }
     .hoje__item:nth-of-type(odd){ border-left: 0; }
 }
-@media (min-width: 851px) and (max-width: 1599px){ body .quick-access-grid--6 .quick-card--svg strong{ white-space: normal; text-wrap: balance; line-height: 1.25; } }   /* ecrãs mais estreitos: o título pode ir para 2 linhas */
+@media (min-width: 851px){ body .quick-access-grid--6 .quick-card--svg strong{ white-space: normal; text-wrap: balance; line-height: 1.25; } }   /* o título vai para 2 linhas quando não cabe (16/12/2026: «Documentos da Assembleia» saía do cartão a partir de 1600 px) */
 /* telemóvel: atalhos em 2 colunas (a regra «3 + 2» dos tablets ganhava e apertava os títulos em ecrãs de 390px) */
 @media (max-width: 560px){
     :root body .quick-access-grid--6:has(> .quick-card:nth-child(5):last-child){ grid-template-columns: repeat(2, minmax(0, 1fr)); }

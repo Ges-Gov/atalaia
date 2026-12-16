@@ -108,6 +108,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        trim($_POST['linkedin'] ?? ''), trim($_POST['whatsapp'] ?? ''), $configuracoes['id']]);
     } catch (Throwable $e) { /* migração 041 ainda não corrida */ }
 
+    // 16/12/2026: contacto do Encarregado de Proteção de Dados e páginas opcionais do menu «Junta Virtual» (tema_config)
+    $gravarTema = $pdo->prepare("INSERT INTO tema_config (chave, valor, descricao) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)");
+    $epdEmail = trim($_POST['epd_email'] ?? '');
+    if ($epdEmail !== '' && !filter_var($epdEmail, FILTER_VALIDATE_EMAIL)) {
+        $_SESSION['aviso_admin'] = 'O email do Encarregado de Proteção de Dados não é válido (ex.: epd@exemplo.pt) e não foi guardado. O resto ficou guardado.';
+        $epdEmail = temaConfig('epd_email', '');
+    }
+    $gravarTema->execute(['epd_nome', mb_substr(trim($_POST['epd_nome'] ?? ''), 0, 120), 'Encarregado de Proteção de Dados: nome ou empresa']);
+    $gravarTema->execute(['epd_email', mb_substr($epdEmail, 0, 120), 'Encarregado de Proteção de Dados: email (recebe os pedidos RGPD)']);
+    if (isset($_POST['menu_opcoes'])) {   // só com o formulário completo (um POST parcial não desliga nada)
+        $gravarTema->execute(['menu_canal_denuncias', isset($_POST['menu_canal_denuncias']) ? '1' : '0', 'Mostrar o Canal de Denúncias no menu Junta Virtual']);
+        $gravarTema->execute(['menu_transparencia', isset($_POST['menu_transparencia']) ? '1' : '0', 'Mostrar a Transparência no menu Junta Virtual']);
+    }
+
     header("Location: configuracoes.php?ok=1");
     exit;
 }
@@ -159,6 +173,17 @@ require_once "includes/header.php";
     <p class="cfg-nota"><i class="bi bi-clock"></i> O <strong>horário de atendimento</strong> muda-se em <a href="contactos.php">Contactos</a> — é o único sítio, e vale para todo o site.</p>
 
     <input type="email" name="email_notificacoes" placeholder="Email para notificações internas" value="<?= htmlspecialchars($configuracoes['email_notificacoes'] ?? '') ?>">
+
+    <hr>
+
+    <h2>Proteção de Dados (RGPD)</h2>
+    <p style="color:#64748b;margin:-4px 0 12px;">O contacto do Encarregado de Proteção de Dados (EPD) aparece na Política de Privacidade e na página Proteção de Dados do site, e o EPD recebe por email uma cópia de cada pedido feito nessa página. Vazio = o site mostra só o formulário.</p>
+
+    <label for="cfgEpdNome">Encarregado de Proteção de Dados (nome ou empresa)</label>
+    <input id="cfgEpdNome" type="text" name="epd_nome" maxlength="120" placeholder="Ex.: nome da pessoa ou da empresa contratada" value="<?= htmlspecialchars(temaConfig('epd_nome', '')) ?>">
+
+    <label for="cfgEpdEmail">Email do Encarregado de Proteção de Dados</label>
+    <input id="cfgEpdEmail" type="email" name="epd_email" maxlength="120" placeholder="epd@exemplo.pt" value="<?= htmlspecialchars(temaConfig('epd_email', '')) ?>">
 
     <hr>
 
@@ -236,6 +261,18 @@ require_once "includes/header.php";
         <input type="checkbox" name="alertas_ativos" value="1" <?= !empty($configuracoes['alertas_ativos']) ? 'checked' : '' ?> style="width:auto;margin:0;">
         Mostrar alertas no site público
     </label>
+
+    <input type="hidden" name="menu_opcoes" value="1">
+    <p style="margin:0 0 8px;font-weight:700;">Páginas opcionais no menu «Junta Virtual» do site</p>
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+        <input type="checkbox" name="menu_canal_denuncias" value="1" <?= temaConfig('menu_canal_denuncias', '0') === '1' ? 'checked' : '' ?> style="width:auto;margin:0;">
+        Canal de Denúncias
+    </label>
+    <label style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+        <input type="checkbox" name="menu_transparencia" value="1" <?= temaConfig('menu_transparencia', '0') === '1' ? 'checked' : '' ?> style="width:auto;margin:0;">
+        Transparência
+    </label>
+    <p style="color:#64748b;margin:0 0 18px;">As páginas existem sempre e têm ligação no rodapé; aqui escolhe-se só se aparecem também no menu.</p>
 
     <button class="btn">Guardar configurações</button>
 

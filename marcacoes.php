@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 <?php require_once "includes/header.php"; ?>
 <?php require_once "includes/mail_helper.php"; ?>
+<?php require_once "includes/marcacoes_agenda.php"; /* horas, dias e assuntos (16/12/2026) */ ?>
 
 <?php
 $sucesso = false;
@@ -83,16 +84,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif (mb_strlen($valores['recurso']) > 200) $errosCampo['recurso'] = 'O texto é demasiado longo (máximo 200 carateres).';
     } elseif (!$assunto) {
         $errosCampo['assunto'] = 'Escolha o assunto do atendimento.';
+    } elseif (!in_array($assunto, marcacoesAssuntos(), true)) {
+        $errosCampo['assunto'] = 'Escolha um dos assuntos da lista.';
     }
     if (!$data) $errosCampo['data_marcacao'] = 'Escolha o dia que pretende.';
     elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) || $data < date('Y-m-d')) $errosCampo['data_marcacao'] = 'Escolha um dia a partir de hoje.';
+    elseif (!$eRequisicao && ($diaFechado = marcacoesDiaFechado($data)) !== '') $errosCampo['data_marcacao'] = $diaFechado;   // 16/12/2026: só nos dias de atendimento
     if ($eRequisicao) {
         if (!preg_match($formatoHora, (string)$hora)) $errosCampo['hora_inicio'] = 'Indique a hora de início (ex.: 14:00).';
         if (!preg_match($formatoHora, (string)$horaFim)) $errosCampo['hora_fim'] = 'Indique a hora de fim (ex.: 18:00).';
         elseif (!isset($errosCampo['hora_inicio']) && $horaFim <= $hora) $errosCampo['hora_fim'] = 'A hora de fim tem de ser depois da hora de início.';
         if (!$mensagem) $errosCampo['finalidade'] = 'Explique para que é a requisição (ex.: «Festa de aniversário, 30 pessoas»).';
-    } elseif (!preg_match($formatoHora, (string)$hora)) {
+    } elseif (!in_array((string)$hora, marcacoesHoras(), true)) {   // 16/12/2026: as horas do horário de atendimento
         $errosCampo['hora_marcacao'] = 'Escolha uma das horas da lista.';
+    } elseif (!isset($errosCampo['data_marcacao']) && $data === marcacoesDadosJs()['hoje'] && $hora <= marcacoesDadosJs()['agora']) {
+        $errosCampo['hora_marcacao'] = 'Essa hora já passou. Escolha uma hora mais tarde, ou outro dia.';
     }
     if (mb_strlen($mensagem) > 5000) $errosCampo[$eRequisicao ? 'finalidade' : 'mensagem'] = 'O texto é demasiado longo (máximo 5000 carateres).';
 
@@ -423,6 +429,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .marcacoes-field.full{
     grid-column:span 2;
 }
+
+/* 16/12/2026: dias e horas de atendimento por baixo do campo do dia */
+.marcacoes-dica{margin:6px 0 0;font-size:14px;line-height:1.5;color:#475569}
+:root[data-tema="escuro"] .marcacoes-dica{color:var(--escuro-texto-2, #cbd5e1)}
 
 .marcacoes-field label{
     display:block;
@@ -831,8 +841,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="marcacoes-field" data-pedido="atendimento">
                         <label for="marc-assunto"><?= te('marcacoes.formulario.assunto') ?></label>
                         <select id="marc-assunto" name="assunto" required<?= erroAttrs($errosCampo, 'assunto') ?>>
-                            <?php foreach (['Recursos Humanos', 'Urbanismo e Habitação', 'Comunicação e Informação', 'Bem-estar Animal', 'Proteção Civil',
-                                            'Educação', 'Saúde', 'Turismo', 'Desporto', 'Outros Assuntos'] as $opcao): ?>
+                            <?php foreach (marcacoesAssuntos() as $opcao): /* a Junta muda a lista no backoffice (16/12/2026) */ ?>
                                 <option value="<?= htmlspecialchars($opcao) ?>" <?= $valores['assunto'] === $opcao ? 'selected' : '' ?>><?= htmlspecialchars($opcao) ?></option>
                             <?php endforeach; ?>
                         </select>
@@ -848,15 +857,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <div class="marcacoes-field">
                         <label for="marc-data"><?= te('marcacoes.formulario.data') ?></label>
-                        <input type="date" id="marc-data" name="data_marcacao" min="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars($valores['data']) ?>" required<?= erroAttrs($errosCampo, 'data_marcacao') ?>>
+                        <input type="date" id="marc-data" name="data_marcacao" min="<?= date('Y-m-d') ?>" value="<?= htmlspecialchars($valores['data']) ?>" required<?= isset($errosCampo['data_marcacao']) ? ' aria-invalid="true" aria-describedby="erro-data_marcacao marc-data-dica"' : ' aria-describedby="marc-data-dica"' ?>>
                         <?= erroCampo($errosCampo, 'data_marcacao') ?>
+                        <div class="campo-erro" id="marc-data-aviso" aria-live="polite" hidden></div>
+                        <p class="marcacoes-dica" id="marc-data-dica" data-pedido="atendimento">Atendimento <?= htmlspecialchars(marcacoesDiasTexto() . ', ' . marcacoesHorasTexto()) ?>, exceto feriados.</p>
                     </div>
 
                     <div class="marcacoes-field" data-pedido="atendimento">
                         <label for="marc-hora"><?= te('marcacoes.formulario.hora') ?></label>
                         <select id="marc-hora" name="hora_marcacao" required<?= erroAttrs($errosCampo, 'hora_marcacao') ?>>
                             <option value=""><?= te('marcacoes.formulario.hora_opcao') ?></option>
-                            <?php foreach (['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00'] as $opcao): ?>
+                            <?php foreach (marcacoesHoras() as $opcao): /* do horário de atendimento (16/12/2026) */ ?>
                                 <option value="<?= $opcao ?>" <?= $valores['hora'] === $opcao ? 'selected' : '' ?>><?= $opcao ?></option>
                             <?php endforeach; ?>
                         </select>
@@ -914,6 +925,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     form.querySelectorAll('input[name="tipo_pedido"]').forEach(function (r) { r.addEventListener('change', aplicar); });
                     aplicar();
+
+                    // 16/12/2026: atendimentos só nos dias do horário da Junta (sem feriados) e, hoje, só nas horas que ainda não passaram
+                    var agenda = <?= json_encode(marcacoesDadosJs(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+                    var data = document.getElementById('marc-data'), hora = document.getElementById('marc-hora'), aviso = document.getElementById('marc-data-aviso');
+                    var nomesDia = ['ao domingo', 'à segunda-feira', 'à terça-feira', 'à quarta-feira', 'à quinta-feira', 'à sexta-feira', 'ao sábado'];
+                    function verDia() {
+                        var atendimento = ((form.querySelector('input[name="tipo_pedido"]:checked') || {}).value || 'atendimento') === 'atendimento';
+                        var msg = '', v = data.value;
+                        if (atendimento && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+                            var d = new Date(v + 'T12:00:00'), dia = d.getDay() || 7;
+                            if (agenda.feriados[v]) msg = 'O dia ' + v.slice(8, 10) + '/' + v.slice(5, 7) + ' é feriado (' + agenda.feriados[v] + '). Escolha outro dia.';
+                            else if (agenda.dias.indexOf(dia) === -1) msg = 'A Junta não tem atendimento ' + nomesDia[d.getDay()] + '. Escolha um dia ' + agenda.diasTexto + '.';
+                        }
+                        data.setCustomValidity(msg);
+                        aviso.textContent = msg;
+                        aviso.hidden = !msg;
+                        if (hora) {
+                            Array.prototype.forEach.call(hora.options, function (o) {
+                                o.disabled = atendimento && o.value !== '' && v === agenda.hoje && o.value <= agenda.agora;
+                                if (o.disabled && o.selected) hora.value = '';
+                            });
+                        }
+                    }
+                    if (data && aviso) {
+                        data.addEventListener('change', verDia);
+                        data.addEventListener('input', verDia);
+                        form.querySelectorAll('input[name="tipo_pedido"]').forEach(function (r) { r.addEventListener('change', verDia); });
+                        verDia();
+                    }
                 })();
                 </script>
             </div>

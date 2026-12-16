@@ -28,6 +28,7 @@ function menuAdminDefinicao(array $badges = []): array
     $badgeSugestoes = null;
     $badgeComercioCand = null;   // null = sem a tabela das candidaturas à Economia Local (não aparece no menu)
     extract($badges);
+    $badgeRgpd = menuAdminContarRgpd();   // 16/12/2026: pedidos de proteção de dados por abrir
 
     $menuAdmin = [
         ['chave' => 'dashboard', 'rotulo' => 'Painel', 'href' => 'dashboard.php', 'icone' => 'bi-speedometer2',
@@ -107,6 +108,8 @@ function menuAdminDefinicao(array $badges = []): array
              'dica' => 'Pedidos de reserva de salas e espaços, e os espaços disponíveis'],
             ['chave' => 'contratacao_publica', 'rotulo' => 'Contratação Pública', 'href' => 'contratacao-publica.php', 'icone' => 'bi-briefcase', 'site' => '/contratacao-publica.php',
              'dica' => 'Contratos e procedimentos de contratação pública'],
+            ['chave' => 'pedidos_rgpd', 'rotulo' => 'Pedidos de proteção de dados', 'href' => 'pedidos-rgpd.php', 'icone' => 'bi-shield-lock', 'site' => '/protecao-dados.php',
+             'badge' => $badgeRgpd, 'dica' => 'Pedidos RGPD feitos na página Proteção de Dados (acesso, retificação, apagamento): responder no prazo de um mês'],
             ['sub' => 'Balcão Virtual'],
             ['chave' => 'requerimentos', 'rotulo' => 'Requerimentos', 'href' => 'requerimentos.php', 'icone' => 'bi-file-earmark-check', 'site' => '/requerimentos.php', 'badge' => $badgeRequerimentos,
              'rel' => ['ver_requerimento.php'], 'dica' => 'Pedidos de documentos feitos online (Balcão Virtual)',
@@ -200,6 +203,18 @@ function menuAdminDefinicao(array $badges = []): array
     }
 
     return [$menuAdmin, $menuAdminCompleto];
+}
+
+/** Pedidos de proteção de dados ainda no estado «Recebido» (0 sem a tabela). Uma consulta por pedido. */
+function menuAdminContarRgpd(): int
+{
+    static $n = null;
+    if ($n === null) {
+        global $pdo;
+        $n = 0;
+        try { $n = (int)$pdo->query("SELECT COUNT(*) FROM dpo_pedidos WHERE estado = 'recebido'")->fetchColumn(); } catch (Throwable $e) {}
+    }
+    return $n;
 }
 
 /**

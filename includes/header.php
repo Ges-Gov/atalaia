@@ -310,12 +310,12 @@ $sepBgImg = !empty($fundoSeparadorPagina)
 
 <a href="/contratacao-publica.php">Contratação Pública</a>
 
-<!-- Canal de Denúncias temporariamente oculto do menu Junta Virtual (23/10/2026; a página continua a existir): <a href="/canal-denuncias.php">Canal de Denúncias</a> -->
+<?php if (temaConfig('menu_canal_denuncias', '0') === '1'): /* 16/12/2026: liga-se em Configurações gerais › Sistema */ ?><a href="/canal-denuncias.php">Canal de Denúncias</a><?php endif; ?>
 
 <a href="/protecao-dados.php">Proteção de Dados</a>
 
 
-                         <!-- Transparência temporariamente oculto do menu Junta Virtual (23/10/2026; a página continua a existir): <a href="/transparencia.php">Transparência</a> -->
+                         <?php if (temaConfig('menu_transparencia', '0') === '1'): /* 16/12/2026: liga-se em Configurações gerais › Sistema */ ?><a href="/transparencia.php">Transparência</a><?php endif; ?>
                         <!-- Balcão Virtual temporariamente oculto (ainda não disponível ao público): <a href="/minha-area.php">Balcão Virtual</a> -->
                         <!--<a href="/ocorrencias-mapa.php">Mapa de Ocorrências</a>-->
                        

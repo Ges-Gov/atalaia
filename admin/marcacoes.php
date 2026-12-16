@@ -2,6 +2,22 @@
 $adminPageTitle = "Marcações";
 $adminActive = "marcacoes";
 require_once "includes/header.php";
+require_once __DIR__ . "/../includes/marcacoes_agenda.php";
+
+// 16/12/2026: assuntos do atendimento online (um por linha; vazio = a lista original). As horas e os dias vêm do
+// horário de atendimento (Contactos) e não se mudam aqui.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'assuntos') {
+    $lista = marcacoesAssuntosDoTexto((string)($_POST['assuntos'] ?? ''));
+    if (!$lista || $lista === MARCACOES_ASSUNTOS_ORIGINAIS) {
+        $pdo->prepare("DELETE FROM textos_site WHERE chave = ?")->execute([MARCACOES_ASSUNTOS_CHAVE]);
+    } else {
+        $pdo->prepare("INSERT INTO textos_site (chave, valor, atualizado_por) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor), atualizado_por = VALUES(atualizado_por)")
+            ->execute([MARCACOES_ASSUNTOS_CHAVE, implode("\n", $lista), $_SESSION['admin_id'] ?? null]);
+    }
+    $_SESSION['aviso_admin'] = 'Assuntos guardados. Já aparecem no formulário de marcações do site.';
+    header('Location: marcacoes.php#assuntos-horas');
+    exit;
+}
 
 $estado = $_GET['estado'] ?? '';
 $responsavelFiltro = $_GET['responsavel'] ?? '';
@@ -136,6 +152,20 @@ function labelEstadoMarcacao($estado) {
 .agenda-side-icon{width:44px;height:44px;border-radius:16px;color:white;display:grid;place-items:center;font-weight:900}.agenda-side-item strong{display:block;color:#11151B;font-size:14px}.agenda-side-item span{color:#64748b;font-size:12px;font-weight:800}.agenda-side-item small{color:#64748b;font-weight:900;text-align:right}
 .agenda-responsaveis{display:grid;gap:9px;margin-top:18px}.agenda-resp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;border:1px solid #eef2f7;border-radius:16px;padding:11px 13px}.agenda-resp-row span{display:flex;align-items:center;gap:8px;color:#11151B;font-weight:900}.agenda-dot{width:12px;height:12px;border-radius:50%}
 .agenda-table-wrap{margin-top:24px}
+.agenda-config{margin-bottom:24px;padding:0}
+.agenda-config > summary{display:flex;align-items:center;gap:10px;padding:18px 24px;cursor:pointer;font-weight:800;color:#11151B;list-style:none}
+.agenda-config > summary::-webkit-details-marker{display:none}
+.agenda-config > summary .bi-chevron-down{margin-left:auto;transition:transform .2s}
+.agenda-config[open] > summary .bi-chevron-down{transform:rotate(180deg)}
+.agenda-config-corpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:0 24px 24px;border-top:1px solid #e5e7eb}
+.agenda-config-corpo h4{margin:18px 0 8px;font-size:16px;color:#11151B}
+.agenda-config-corpo p{color:#475569;line-height:1.6;margin:0 0 10px}
+.agenda-horas{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.agenda-horas li{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:4px 10px;font-weight:700;font-size:13px;color:#11151B}
+.agenda-config-aviso{background:#fef3c7;border:1px solid #fde68a;color:#78350f;border-radius:12px;padding:10px 12px}
+.admin-main .agenda-config form{border:0;box-shadow:none;padding:0;margin:0;background:none}
+.agenda-config textarea{width:100%;box-sizing:border-box;min-height:230px;line-height:1.6}
+@media(max-width:900px){.agenda-config-corpo{grid-template-columns:1fr}}
 @media(max-width:1180px){.agenda-main-grid,.agenda-exec-hero{grid-template-columns:1fr}.agenda-kpi-grid{grid-template-columns:repeat(2,1fr)}.agenda-calendar{grid-template-columns:1fr}.agenda-day{min-height:auto}}
 @media(max-width:700px){.agenda-kpi-grid{grid-template-columns:1fr}}
 </style>
@@ -169,6 +199,31 @@ function labelEstadoMarcacao($estado) {
         <a class="btn secondary" href="marcacoes.php?responsavel=<?= urlencode($resp) ?>"><?= htmlspecialchars($resp) ?></a>
     <?php endforeach; ?>
 </div>
+
+<?php $horarioMarc = marcacoesHorario(); $assuntosMarc = marcacoesAssuntos(); ?>
+<details class="agenda-card agenda-config" id="assuntos-horas">
+    <summary><i class="bi bi-sliders" aria-hidden="true"></i> Assuntos e horas do atendimento online <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <div class="agenda-config-corpo">
+        <div>
+            <h4>Dias e horas</h4>
+            <?php if ($horarioMarc['publicado']): ?>
+                <p>Vêm do <a href="contactos.php#horario-junta">horário de atendimento</a>: <?= htmlspecialchars(marcacoesDiasTexto() . ', ' . marcacoesHorasTexto()) ?>. Os feriados nacionais ficam fechados. Para mudar as horas, mude o horário de atendimento.</p>
+            <?php else: ?>
+                <p class="agenda-config-aviso">O site não percebe as horas do <a href="contactos.php#horario-junta">horário de atendimento</a>, por isso oferece as horas abaixo, de segunda a sexta-feira. Preencha lá as horas de abertura e de fecho.</p>
+            <?php endif; ?>
+            <p>Horas que se podem escolher (de meia em meia hora, até meia hora antes de fechar):</p>
+            <ul class="agenda-horas"><?php foreach (marcacoesHoras() as $hm): ?><li><?= htmlspecialchars($hm) ?></li><?php endforeach; ?></ul>
+            <p>As requisições de espaços e equipamento não seguem estes dias e horas.</p>
+        </div>
+        <form method="post">
+            <input type="hidden" name="acao" value="assuntos">
+            <h4><label for="marcAssuntos">Assuntos do atendimento</label></h4>
+            <p id="marcAssuntosDica">Um assunto por linha, pela ordem em que aparecem no formulário. Apague tudo e guarde para voltar à lista original.</p>
+            <textarea id="marcAssuntos" name="assuntos" aria-describedby="marcAssuntosDica"><?= htmlspecialchars(implode("\n", $assuntosMarc)) ?></textarea>
+            <button class="btn" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Guardar assuntos</button>
+        </form>
+    </div>
+</details>
 
 <div class="agenda-main-grid">
     <div class="agenda-card">

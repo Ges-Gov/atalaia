@@ -57,7 +57,7 @@ if (!function_exists('telefonesDe')) {
 function horarioJunta(?string $texto = null): ?array
 {
     $t = mb_strtolower($texto ?? (string)siteConfig('horario', ''));
-    $hora = '(\d{1,2})\s*[h:]\s*(\d{2})?';
+    $hora = '(\d{1,2})\s*[h:]\s*(\d{2})?\s*h?';   // 16/12/2026: também «09:00h às 15:00h»
     $ate = '\s*(?:-|–|—|às|as|a)\s*';
     if (!preg_match_all("/$hora$ate$hora/u", $t, $todos, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) return null;
     $abertos = []; $pausas = [];

@@ -41,6 +41,13 @@
         </ul>
         <p><?= te('politica_privacidade.ponto1.epd_texto1') ?> <strong><?= te('politica_privacidade.ponto1.epd_destaque') ?></strong> <?= te('politica_privacidade.ponto1.epd_texto2') ?>
         <a href="/protecao-dados.php"><?= te('politica_privacidade.ponto1.epd_link') ?></a>.</p>
+        <?php $epdNome = temaConfig('epd_nome', ''); $epdEmail = temaConfig('epd_email', '');
+        if ($epdNome !== '' || $epdEmail !== ''): /* 16/12/2026: contacto do EPD, nas Configurações gerais */ ?>
+        <ul>
+            <?php if ($epdNome !== ''): ?><li>Encarregado de Proteção de Dados: <?= htmlspecialchars($epdNome) ?></li><?php endif; ?>
+            <?php if ($epdEmail !== ''): ?><li>Email do Encarregado de Proteção de Dados: <a href="mailto:<?= htmlspecialchars($epdEmail) ?>"><?= htmlspecialchars($epdEmail) ?></a></li><?php endif; ?>
+        </ul>
+        <?php endif; ?>
 
         <h2><?= te('politica_privacidade.ponto2.titulo') ?></h2>
         <p><?= te('politica_privacidade.ponto2.intro') ?></p>

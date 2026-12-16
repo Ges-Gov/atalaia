@@ -34,6 +34,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $pdo->prepare("INSERT INTO dpo_pedidos (codigo,nome,email,mensagem,aceita_politica,autoriza_resposta,estado) VALUES (?,?,?,?,?,?,'recebido')");
         $stmt->execute([$codigo, $nome, $email, $mensagem, $aceita, $autoriza]);
 
+        // 16/12/2026: aviso por email à Junta e ao Encarregado de Proteção de Dados (antes o pedido ficava só na BD).
+        // A resposta é dada no backoffice, em Junta Virtual › Pedidos de proteção de dados.
+        try {
+            $destinos = array_unique(array_filter([siteConfig('email_notificacoes', '') ?: siteConfig('email', ''), temaConfig('epd_email', '')],
+                fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
+            if ($destinos && is_file(__DIR__ . '/includes/mail_config.php')) {
+                require_once __DIR__ . '/includes/mail_helper.php';
+                $h = fn($t) => nl2br(htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8'));
+                $prazo = (new DateTimeImmutable('now'))->modify('+1 month')->format('d/m/Y');
+                $html = '<h2>Novo pedido de proteção de dados (RGPD)</h2>'
+                      . '<p><strong>Código:</strong> ' . $h($codigo) . '<br><strong>Nome:</strong> ' . $h($nome) . '<br><strong>Email:</strong> ' . $h($email) . '</p>'
+                      . '<p>' . $h($mensagem) . '</p>'
+                      . '<p><strong>Prazo de resposta:</strong> até ' . $prazo . ' (um mês, artigo 12.º do RGPD).</p>'
+                      . '<p>Para responder, entre no backoffice do site: Junta Virtual › Pedidos de proteção de dados.</p>';
+                foreach ($destinos as $d) enviarEmailSistema($d, 'Pedido de proteção de dados ' . $codigo, $html, $email);
+            }
+        } catch (Throwable $e) {
+            error_log('protecao-dados: aviso por email falhou: ' . $e->getMessage());
+        }
+
         header("Location: dpo-sucesso.php?codigo=" . urlencode($codigo));
         exit;
     }
@@ -52,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .dpo-box{background:white;border:1px solid #e5e7eb;border-radius:30px;padding:30px;box-shadow:0 22px 65px rgba(0,0,0,.12);margin-bottom:32px}
 .dpo-form-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:28px}
 .dpo-info h2,.dpo-form h2{color:#11151B;margin-top:0;font-size:30px}.dpo-info p{color:#64748b;line-height:1.75;font-weight:700}
+.dpo-epd{margin:18px 0 0}.dpo-info p.dpo-epd{color:#11151B}:root[data-tema="escuro"] .dpo-info p.dpo-epd{color:inherit}
 .dpo-mini{display:grid;gap:12px;margin-top:18px}.dpo-mini div{background:#f8fafc;border:1px solid #eef2f7;border-radius:18px;padding:16px;font-weight:800;color:#11151B}
 .dpo-form{display:grid;gap:15px}.dpo-form label{font-weight:900;color:#11151B}
 .dpo-form input,.dpo-form textarea{width:100%;box-sizing:border-box;border:1px solid #dbe4ee;background:#f8fafc;border-radius:16px;min-height:52px;padding:0 14px;font-weight:800;color:#11151B}
@@ -66,7 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="dpo-page">
 <section class="dpo-hero"><div class="container dpo-grid"><div><span class="dpo-kicker"><i class="bi bi-shield-lock"></i> Proteção de Dados</span><h1>Encarregado de Proteção de Dados</h1><p><?= te('protecao_dados.hero.subtitulo') ?></p></div><div class="dpo-card-hero"><strong><i class="bi bi-shield"></i></strong><h2>RGPD</h2><p><?= te('protecao_dados.hero.caixa_texto') ?></p></div></div></section>
 <section class="section dpo-shell"><div class="container">
-<div class="dpo-box"><div class="dpo-form-grid"><div class="dpo-info"><h2><?= te('protecao_dados.intro.titulo') ?></h2><p><?= te('protecao_dados.intro.texto') ?></p><div class="dpo-mini"><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item1') ?></div><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item2') ?></div><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item3') ?></div><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item4') ?></div></div></div>
+<div class="dpo-box"><div class="dpo-form-grid"><div class="dpo-info"><h2><?= te('protecao_dados.intro.titulo') ?></h2><p><?= te('protecao_dados.intro.texto') ?></p><div class="dpo-mini"><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item1') ?></div><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item2') ?></div><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item3') ?></div><div><i class="bi bi-check-circle-fill"></i> <?= te('protecao_dados.intro.item4') ?></div></div><?php $epdNome = temaConfig('epd_nome', ''); $epdEmail = temaConfig('epd_email', '');
+if ($epdNome !== '' || $epdEmail !== ''): /* 16/12/2026: contacto do EPD, nas Configurações gerais */ ?><p class="dpo-epd"><i class="bi bi-person-badge" aria-hidden="true"></i> Encarregado de Proteção de Dados: <?php if ($epdNome !== ''): ?><strong><?= htmlspecialchars($epdNome) ?></strong><?php endif; ?><?php if ($epdNome !== '' && $epdEmail !== ''): ?> · <?php endif; ?><?php if ($epdEmail !== ''): ?><a href="mailto:<?= htmlspecialchars($epdEmail) ?>"><?= htmlspecialchars($epdEmail) ?></a><?php endif; ?></p><?php endif; ?></div>
 <?php /* etiquetas ligadas aos campos, * nos obrigatórios com a nota, erros junto a cada campo e o que foi escrito
          mantido depois de um erro (acessibilidade, 18/11/2026) */
 $vDpo = fn(string $k): string => htmlspecialchars(trim((string)($_POST[$k] ?? '')), ENT_QUOTES, 'UTF-8'); ?>

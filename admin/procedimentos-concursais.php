@@ -349,7 +349,7 @@ require_once "includes/header.php";
                     <p>
                         <span class="badge"><?= htmlspecialchars($estados[$p['estado']] ?? $p['estado'] ?? '—') ?></span>
                         <?php if(!empty($p['carreira'])): ?><span class="badge"><?= htmlspecialchars($carreiras[$p['carreira']] ?? $p['carreira']) ?></span><?php endif; ?>
-                        <?php if(!empty($p['categoria'])): ?><span class="badge"><?= htmlspecialchars(($categoriasPorCarreira[$p['carreira']] ?? [])[$p['categoria']] ?? $p['categoria']) ?></span><?php endif; ?>
+                        <?php if(!empty($p['categoria']) && $p['categoria'] !== ($p['carreira'] ?? '')): ?><span class="badge"><?= htmlspecialchars(($categoriasPorCarreira[$p['carreira']] ?? [])[$p['categoria']] ?? $p['categoria']) ?></span><?php endif; ?>
                         <?php if(!empty($p['vagas'])): ?><span class="badge"><?= (int)$p['vagas'] ?> vaga(s)</span><?php endif; ?>
                         <?php if(!empty($p['data_publicacao'])): ?><span class="badge"><?= date('d/m/Y', strtotime($p['data_publicacao'])) ?></span><?php endif; ?>
                         <?php if(!$p['ativo']): ?><span class="badge off">Inativo</span><?php endif; ?>

@@ -181,7 +181,7 @@ require_once __DIR__ . "/includes/header.php";
                             <div>
                                 <div class="cp-badges">
                                     <?php if(!empty($p['carreira'])): ?><span class="cp-badge"><?= htmlspecialchars($carreiras[$p['carreira']] ?? $p['carreira']) ?></span><?php endif; ?>
-                                    <?php if(!empty($p['categoria'])): ?><span class="cp-badge"><?= htmlspecialchars(($categoriasPorCarreira[$p['carreira']] ?? [])[$p['categoria']] ?? $p['categoria']) ?></span><?php endif; ?>
+                                    <?php if(!empty($p['categoria']) && $p['categoria'] !== ($p['carreira'] ?? '')): ?><span class="cp-badge"><?= htmlspecialchars(($categoriasPorCarreira[$p['carreira']] ?? [])[$p['categoria']] ?? $p['categoria']) ?></span><?php endif; ?>
                                     <?php if(!empty($p['estado'])): ?><span class="cp-badge <?= $p['estado']==='publicado'?'open':($p['estado']==='encerrado'||$p['estado']==='arquivado'?'done':'') ?>"><?= htmlspecialchars($estados[$p['estado']] ?? $p['estado']) ?></span><?php endif; ?>
                                 </div>
                                 <h3><?= htmlspecialchars($p['titulo']) ?></h3>
@@ -194,10 +194,14 @@ require_once __DIR__ . "/includes/header.php";
                             <?php if(!empty($p['tipo_vinculo'])): ?><span><i class="bi bi-file-earmark-text"></i> <?= htmlspecialchars($tiposVinculo[$p['tipo_vinculo']] ?? $p['tipo_vinculo']) ?></span><?php endif; ?>
                             <?php if(!empty($p['data_publicacao'])): ?><span><i class="bi bi-calendar-event"></i> <?= te('procedimentos_concursais.lista.publicado') ?> <?= date('d/m/Y', strtotime($p['data_publicacao'])) ?></span><?php endif; ?>
                             <?php if(!empty($p['inicio_candidaturas']) || !empty($p['fim_candidaturas'])): ?>
+                                <?php
+                                    $cpIni = !empty($p['inicio_candidaturas']) ? date('d/m/Y', strtotime($p['inicio_candidaturas'])) : '';
+                                    $cpFim = !empty($p['fim_candidaturas']) ? date('d/m/Y', strtotime($p['fim_candidaturas'])) : '';
+                                ?>
                                 <span><i class="bi bi-calendar-range"></i> <?= te('procedimentos_concursais.lista.candidaturas') ?>
-                                    <?= !empty($p['inicio_candidaturas']) ? date('d/m/Y', strtotime($p['inicio_candidaturas'])) : '—' ?>
-                                    a
-                                    <?= !empty($p['fim_candidaturas']) ? date('d/m/Y', strtotime($p['fim_candidaturas'])) : '—' ?>
+                                    <?php if ($cpIni !== '' && $cpFim !== ''): ?><?= $cpIni ?> a <?= $cpFim ?>
+                                    <?php elseif ($cpIni !== ''): ?>a partir de <?= $cpIni ?>
+                                    <?php else: ?>até <?= $cpFim ?><?php endif; ?>
                                 </span>
                             <?php endif; ?>
                         </div>

@@ -147,7 +147,7 @@ $galeriaHome = $pdo->query("
     JOIN galeria_imagens gi ON gi.album_id = a.id AND gi.ativo = 1
     WHERE a.ativo = 1
     GROUP BY a.id
-    ORDER BY a.ordem ASC, a.criado_em DESC
+    ORDER BY a.ordem ASC, a.id ASC
     LIMIT 6
 ")->fetchAll(PDO::FETCH_ASSOC);
 
@@ -1265,28 +1265,7 @@ if (!empty($home['mostrar_galeria']) && !empty($galeriaHome)) {
            no separador "Galeria de imagens" do admin (álbuns manuais), sem repetidas (muitas são
            cópias com outro nome — compara-se o tamanho e, se igual, o md5). Troca a cada 4 s
            (app.js [data-gshow]); miniaturas em baixo; clicar na foto abre o lightbox. */
-        $fotosGaleria = [];
-        $vistas = [];
-        foreach ($pdo->query("
-            SELECT gi.ficheiro, gi.titulo, a.nome AS album
-            FROM galeria_imagens gi
-            JOIN galeria_albuns a ON a.id = gi.album_id
-            WHERE a.ativo = 1 AND gi.ativo = 1 AND a.na_apresentacao = 1   -- escolhido no admin (Galeria de fotos)
-            ORDER BY a.ordem ASC, a.criado_em DESC, gi.ordem ASC, gi.id ASC
-        ")->fetchAll(PDO::FETCH_ASSOC) as $img) {
-            $src = imagemGaleriaUrl($img['ficheiro']);
-            $c = __DIR__ . $src;
-            if ($src === '' || !is_file($c)) continue;
-            $t = filesize($c);
-            foreach ($vistas[$t] ?? [] as $outro) {
-                if (md5_file($outro) === md5_file($c)) continue 2;
-            }
-            $vistas[$t][] = $c;
-            // títulos que são só o nome do ficheiro da câmara (DSC02199, IMG_1234…) dão lugar ao álbum
-            $legenda = trim((string)$img['titulo']);
-            if ($legenda === '' || preg_match('/^((dsc|img|dji|pxl|mvimg)[\s_\-]*\d[\w\-]*|[\d_\-\s]+|[a-z_]{0,6}[\d_-]{3,}[\w-]*)$/i', $legenda)) $legenda = $img['album'];
-            $fotosGaleria[] = ['src' => $src, 'legenda' => $legenda];
-        }
+        $fotosGaleria = fotosApresentacaoInicio($pdo);   // includes/galeria.php (o backoffice mostra a mesma lista)
         $nFotos = count($fotosGaleria);
 }
 /* sem fotos escolhidas para a apresentação, a secção não aparece (antes ficava só o título e o botão) */

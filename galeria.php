@@ -32,7 +32,7 @@ if ($vistaTodas) {
         FROM galeria_imagens gi
         JOIN galeria_albuns a ON a.id = gi.album_id AND a.ativo = 1
         WHERE gi.ativo = 1
-        ORDER BY a.ordem ASC, a.criado_em DESC, gi.ordem ASC, gi.id ASC
+        ORDER BY a.ordem ASC, a.id ASC, gi.ordem ASC, gi.id ASC
     ")->fetchAll(PDO::FETCH_ASSOC);
 }
 
@@ -47,7 +47,7 @@ if (!$album) {
         JOIN galeria_imagens gi ON gi.album_id = a.id AND gi.ativo = 1
         WHERE a.ativo = 1
         GROUP BY a.id
-        ORDER BY a.ordem ASC, a.criado_em DESC
+        ORDER BY a.ordem ASC, a.id ASC
     ")->fetchAll(PDO::FETCH_ASSOC);
 }
 

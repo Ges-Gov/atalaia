@@ -69,9 +69,9 @@ function albumDaOrigem(PDO $pdo, string $origem, int $origemId, string $nome): i
     }
 
     $pdo->prepare("
-        INSERT INTO galeria_albuns (nome, origem, origem_id, ativo)
-        VALUES (?, ?, ?, 1)
-    ")->execute([$nome, $origem, $origemId]);
+        INSERT INTO galeria_albuns (nome, origem, origem_id, ativo, ordem)
+        VALUES (?, ?, ?, 1, (SELECT o FROM (SELECT COALESCE(MAX(ordem), 0) + 1 AS o FROM galeria_albuns) t))
+    ")->execute([$nome, $origem, $origemId]);   // 16/12/2026: entra no fim da lista (antes ficava com ordem 0 e saltava para o topo)
 
     return (int)$pdo->lastInsertId();
 }
@@ -90,6 +90,39 @@ function imagensDoAlbum(PDO $pdo, int $albumId, bool $apenasAtivas = true): arra
     $stmt = $pdo->prepare($sql);
     $stmt->execute([$albumId]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
+ * Fotografias da apresentação da página inicial, pela ordem do site (16/12/2026: tirado do index.php
+ * para o backoffice mostrar exatamente o mesmo). Só álbuns visíveis com «Na apresentação» ligado e
+ * fotos não ocultas; sem repetidas (muitas são cópias com outro nome: compara-se o tamanho e, se
+ * igual, o md5). Legendas que são só o nome do ficheiro da câmara dão lugar ao nome do álbum.
+ * Devolve [['src','legenda','album','album_id','id'], …].
+ */
+function fotosApresentacaoInicio(PDO $pdo): array
+{
+    $fotos = [];
+    $vistas = [];
+    foreach ($pdo->query("
+        SELECT gi.id, gi.ficheiro, gi.titulo, a.nome AS album, a.id AS album_id
+        FROM galeria_imagens gi
+        JOIN galeria_albuns a ON a.id = gi.album_id
+        WHERE a.ativo = 1 AND gi.ativo = 1 AND a.na_apresentacao = 1
+        ORDER BY a.ordem ASC, a.id ASC, gi.ordem ASC, gi.id ASC
+    ")->fetchAll(PDO::FETCH_ASSOC) as $img) {
+        $src = imagemGaleriaUrl($img['ficheiro']);
+        $c = __DIR__ . '/..' . $src;
+        if ($src === '' || !is_file($c)) continue;
+        $t = filesize($c);
+        foreach ($vistas[$t] ?? [] as $outro) {
+            if (md5_file($outro) === md5_file($c)) continue 2;
+        }
+        $vistas[$t][] = $c;
+        $legenda = trim((string)$img['titulo']);
+        if ($legenda === '' || preg_match('/^((dsc|img|dji|pxl|mvimg)[\s_\-]*\d[\w\-]*|[\d_\-\s]+|[a-z_]{0,6}[\d_-]{3,}[\w-]*)$/i', $legenda)) $legenda = $img['album'];
+        $fotos[] = ['src' => $src, 'legenda' => $legenda, 'album' => $img['album'], 'album_id' => (int)$img['album_id'], 'id' => (int)$img['id']];
+    }
+    return $fotos;
 }
 
 /**

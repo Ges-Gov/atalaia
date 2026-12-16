@@ -55,6 +55,7 @@ function atalhoIconeSvg(string $icone): ?string
         'bi-people' => 'pessoas', 'bi-people-fill' => 'pessoas',
         'bi-geo-alt' => 'local', 'bi-geo-alt-fill' => 'local',
         'bi-telephone' => 'telefone', 'bi-telephone-fill' => 'telefone',
+        'bi-folder' => 'pasta', 'bi-folder-fill' => 'pasta', 'bi-folder2' => 'pasta', 'bi-folder2-open' => 'pasta',   // 16/12/2026: Documentos da Assembleia
     ][trim($icone)] ?? null;
     if ($tipo === null) return null;
 
@@ -64,6 +65,8 @@ function atalhoIconeSvg(string $icone): ?string
         'documento' => '<g class="qa-folha"><path class="qa-t" pathLength="1" d="M14 2.8H7.2a2 2 0 0 0-2 2v14.4a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2V7.6Z"/>'
                      . '<path pathLength="1" d="M14 2.8v4.8h4.8"/>'
                      . '<path class="qa-l qa-l1" pathLength="1" d="M8.8 12.2h6.4"/><path class="qa-l qa-l2" pathLength="1" d="M8.8 15.2h6.4"/><path class="qa-l qa-l3" pathLength="1" d="M8.8 18.2h3.6"/></g>',
+        'pasta' => '<g class="qa-folha"><path class="qa-t" pathLength="1" d="M2.8 7.2a2 2 0 0 1 2-2h4.4l2 2.2h8a2 2 0 0 1 2 2v9.2a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2Z"/>'
+                 . '<path class="qa-l qa-l1" pathLength="1" d="M7.4 12.6h9.2"/><path class="qa-l qa-l2" pathLength="1" d="M7.4 15.8h5.8"/></g>',
         'pessoas' => '<g class="qa-p1"><circle pathLength="1" cx="9" cy="7.6" r="3.4"/><path pathLength="1" d="M2.6 20.2a6.4 6.4 0 0 1 12.8 0"/></g>'
                    . '<g class="qa-p2"><circle pathLength="1" cx="17.2" cy="8.8" r="2.6"/><path pathLength="1" d="M16.4 14.1a5 5 0 0 1 5.4 5.1"/></g>',
         'local' => '<ellipse class="qa-sombra" cx="12" cy="21.4" rx="3.6" ry=".9"/>'

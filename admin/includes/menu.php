@@ -97,7 +97,7 @@ function menuAdminDefinicao(array $badges = []): array
          'dica' => 'Pedidos dos cidadãos e serviços online, pela ordem do menu «Junta Virtual» do site', 'itens' => [
             /* 16/12/2026: pela ordem do menu «Junta Virtual» do site; o que não está no menu fica no fim */
             ['chave' => 'pedidos', 'rotulo' => 'Ocorrências', 'href' => 'pedidos.php', 'icone' => 'bi-megaphone', 'site' => '/pedidos.php', 'badge' => $badgePedidos,
-             'rel' => ['ver_pedido.php', 'criar_pedido.php', 'ocorrencias_config.php'], 'dica' => 'Problemas comunicados pelos cidadãos (buracos, iluminação, limpeza…)'],
+             'rel' => ['ver_pedido.php', 'criar_pedido.php'], 'dica' => 'Problemas comunicados pelos cidadãos (buracos, iluminação, limpeza…)'],
             ['chave' => 'relatorio_pdf', 'rotulo' => 'Relatório das ocorrências (PDF)', 'href' => 'relatorio-pdf.php', 'icone' => 'bi-file-earmark-pdf',
              'dica' => 'Descarregar um relatório em PDF com os números de ocorrências e requerimentos'],
             ...($badgeSugestoes !== null ? [['chave' => 'sugestoes', 'rotulo' => 'Sugestões', 'href' => 'sugestoes.php', 'icone' => 'bi-lightbulb', 'site' => '/sugestoes.php',
@@ -170,6 +170,8 @@ function menuAdminDefinicao(array $badges = []): array
              'dica' => 'Ícone do separador, iniciais, posição da sede no mapa, foto do rodapé, cores do site e estatísticas'],
             ['chave' => 'separadores-fundo', 'rotulo' => 'Fundos das páginas', 'href' => 'separadores-fundo.php', 'icone' => 'bi-image',
              'dica' => 'Fotografia de fundo do topo de cada página do site'],
+            ['chave' => 'tabelas', 'rotulo' => 'Tabelas', 'href' => 'tabelas.php', 'icone' => 'bi-table', 'rel' => ['ocorrencias_config.php'],   /* 16/12/2026 */
+             'dica' => 'Os tipos das listas do site e do backoffice (documentos e ocorrências), à medida da Junta: acrescentar, mudar o nome, ordenar e ocultar'],
             ['chave' => 'utilizadores', 'rotulo' => 'Utilizadores', 'href' => 'utilizadores.php', 'icone' => 'bi-person-badge',
              'dica' => 'Quem pode entrar no backoffice e com que permissões'],
             ['chave' => 'seguranca', 'rotulo' => 'Segurança', 'href' => 'seguranca.php', 'icone' => 'bi-shield-check',

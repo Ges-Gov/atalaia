@@ -3,8 +3,11 @@ $adminPageTitle = "Configuração de Ocorrências";
 $adminActive = "ocorrencias_config";
 require_once "includes/header.php";
 
-if (!isAdminMaster()) {
-    die("Acesso reservado ao administrador.");
+/* 16/12/2026: a Junta gere categorias, assuntos, ações, entidades e etiquetas em Sistema › Tabelas (tabelas.php).
+   Esta página fica só para a GesGov, por causa dos estados e das prioridades (o código depende dos seus códigos). */
+if (!isGesGov()) {
+    header("Location: tabelas.php?lista=categorias");
+    exit;
 }
 
 $config = [
@@ -17,7 +20,7 @@ $config = [
     'tags'        => ['tabela' => 'ocorrencias_tags', 'titulo' => 'Tags', 'campos' => ['designacao']],
 ];
 
-$tab = $_GET['tab'] ?? 'categorias';
+$tab = $_GET['tab'] ?? 'estados';
 if (!isset($config[$tab])) {
     $tab = 'categorias';
 }

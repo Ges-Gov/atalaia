@@ -45,9 +45,12 @@ foreach ($documentos as $d) {
     if ($cat === '') $cat = 'Outros';
     $grupos[$cat][] = $d;
 }
-ksort($grupos, SORT_NATURAL | SORT_FLAG_CASE);
+// 16/12/2026: grupos pela ordem definida pela Junta em Sistema › Tabelas (antes: alfabética)
+require_once __DIR__ . "/includes/documentos_tipos.php";
+$grupos = ordenarGruposPorTipo($pdo, 'assembleia', $grupos);
 
 $categoriasLista = $pdo->query("SELECT DISTINCT categoria FROM assembleia_documentos WHERE ativo = 1 AND categoria IS NOT NULL AND categoria <> '' ORDER BY categoria ASC")->fetchAll(PDO::FETCH_COLUMN);
+$categoriasLista = ordenarNomesPorTipo($pdo, 'assembleia', $categoriasLista);
 $anosLista = $pdo->query("SELECT DISTINCT ano FROM assembleia_documentos WHERE ativo = 1 AND ano IS NOT NULL AND ano <> '' ORDER BY ano DESC")->fetchAll(PDO::FETCH_COLUMN);
 ?>
 

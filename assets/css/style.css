@@ -8529,6 +8529,10 @@ body .quick-access-grid--6 .quick-card--svg:is(:hover, :focus-visible) .qa-ico{
 .quick-card--svg:is(:hover, :focus-visible) .qa-svg--documento .qa-l{ animation: qaEscrever .45s ease-out both; }
 .quick-card--svg:is(:hover, :focus-visible) .qa-svg--documento .qa-l2{ animation-delay: .12s; }
 .quick-card--svg:is(:hover, :focus-visible) .qa-svg--documento .qa-l3{ animation-delay: .24s; }
+.qa-svg--pasta .qa-folha{ transform-origin: 50% 100%; transition: transform .4s var(--ease-spring, ease); }
+.quick-card--svg:is(:hover, :focus-visible) .qa-svg--pasta .qa-folha{ transform: translateY(-1px); }
+.quick-card--svg:is(:hover, :focus-visible) .qa-svg--pasta .qa-l{ animation: qaEscrever .45s ease-out both; }
+.quick-card--svg:is(:hover, :focus-visible) .qa-svg--pasta .qa-l2{ animation-delay: .12s; }
 
 .quick-card--svg:is(:hover, :focus-visible) .qa-svg--pessoas .qa-p1{ animation: qaAcenar .6s ease-in-out; }
 .quick-card--svg:is(:hover, :focus-visible) .qa-svg--pessoas .qa-p2{ animation: qaAcenar .6s ease-in-out .14s; }

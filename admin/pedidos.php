@@ -156,7 +156,7 @@ $subcategoriasDisponiveis = $pdo->query("
 ")->fetchAll(PDO::FETCH_COLUMN);
 
 $tagsDisponiveis = $pdo->query("
-    SELECT id, designacao FROM ocorrencias_tags WHERE ativo = 1 ORDER BY designacao ASC
+    SELECT id, designacao FROM ocorrencias_tags WHERE ativo = 1 ORDER BY ordem ASC, designacao ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 /* MAPA OPERACIONAL DAS OCORRÊNCIAS */
@@ -360,8 +360,8 @@ function confirmarEliminarOcorrencia(f) {
 
     <div class="pedidos-header-buttons">
         <a class="btn" href="criar_pedido.php">+ Criar Ocorrência</a>
-        <?php if (isAdminMaster()): ?>
-            <a class="btn-icon" href="ocorrencias_config.php" title="Configurações"><i class="bi bi-sliders"></i></a>
+        <?php if (podeAceder('sistema')): ?>
+            <a class="btn-icon" href="tabelas.php?lista=categorias" title="Categorias, assuntos e ações (Sistema › Tabelas)" aria-label="Categorias, assuntos e ações (Sistema › Tabelas)"><i class="bi bi-sliders" aria-hidden="true"></i></a>
         <?php endif; ?>
     </div>
 </div>

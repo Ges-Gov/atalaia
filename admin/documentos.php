@@ -76,7 +76,7 @@ docEstilos();
 </div>
 
 <?php docFiltros(['url' => 'documentos.php', 'pesquisa' => $pesquisa, 'categoria' => $filtroCategoria, 'ano' => $filtroAno, 'estado' => $filtroEstado,
-                  'categorias' => docCategorias($pdo, 'documentos', $categoriasPadrao), 'anos' => $anos]); ?>
+                  'categorias' => docCategorias($pdo, 'documentos', $categoriasPadrao, '', true), 'anos' => $anos]); ?>
 <p class="doc-contagem"><?= $total ?> <?= $total === 1 ? 'documento' : 'documentos' ?><?= $filtrado ? ' com estes filtros' : '' ?></p>
 
 <div class="table-box">

@@ -52,10 +52,13 @@ foreach ($documentos as $d) {
     if ($cat === '') $cat = 'Outros';
     $grupos[$cat][] = $d;
 }
-ksort($grupos, SORT_NATURAL | SORT_FLAG_CASE);
+// 16/12/2026: grupos pela ordem definida pela Junta em Sistema › Tabelas (antes: alfabética)
+require_once __DIR__ . "/includes/documentos_tipos.php";
+$grupos = ordenarGruposPorTipo($pdo, 'freguesia', $grupos);
 
 // Opções para os filtros (lista completa, independente do filtro atual)
 $categoriasLista = $pdo->query("SELECT DISTINCT categoria FROM documentos WHERE ativo=1 AND area='freguesia' AND categoria <> '' ORDER BY categoria ASC")->fetchAll(PDO::FETCH_COLUMN);
+$categoriasLista = ordenarNomesPorTipo($pdo, 'freguesia', $categoriasLista);
 $anosLista = $pdo->query("SELECT DISTINCT YEAR(data_documento) AS ano FROM documentos WHERE ativo=1 AND area='freguesia' AND data_documento IS NOT NULL ORDER BY ano DESC")->fetchAll(PDO::FETCH_COLUMN);
 ?>
 

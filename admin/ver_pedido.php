@@ -363,7 +363,7 @@ foreach ($stmtAssuntosVer->fetchAll(PDO::FETCH_ASSOC) as $a) {
 }
 
 /* Tags: todas as disponíveis + as já associadas a este pedido */
-$todasTags = $pdo->query("SELECT id, designacao FROM ocorrencias_tags WHERE ativo = 1 ORDER BY designacao ASC")->fetchAll(PDO::FETCH_ASSOC);
+$todasTags = $pdo->query("SELECT id, designacao FROM ocorrencias_tags WHERE ativo = 1 ORDER BY ordem ASC, designacao ASC")->fetchAll(PDO::FETCH_ASSOC);
 
 $stmtTagsPedido = $pdo->prepare("SELECT tag_id FROM pedidos_tags WHERE pedido_id = ?");
 $stmtTagsPedido->execute([$id]);

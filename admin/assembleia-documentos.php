@@ -323,7 +323,7 @@ $marcadoDestaque = $_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST['destaqu
 </div>
 
 <?php docFiltros(['url' => 'assembleia-documentos.php', 'pesquisa' => $pesquisa, 'categoria' => $filtroCategoria, 'ano' => $filtroAno, 'estado' => $filtroEstado,
-                  'categorias' => docCategorias($pdo, 'assembleia_documentos', $categoriasPadrao), 'anos' => $anosDisponiveis, 'filtrado_extra' => $filtroDestaque,
+                  'categorias' => docCategorias($pdo, 'assembleia_documentos', $categoriasPadrao, '', true), 'anos' => $anosDisponiveis, 'filtrado_extra' => $filtroDestaque,
                   'extra' => '<label><input type="checkbox" name="destaque" value="1"' . ($filtroDestaque ? ' checked' : '') . '> Só em destaque</label>']); ?>
 <p class="doc-contagem"><?= (int)$totalFiltrado ?> <?= (int)$totalFiltrado === 1 ? 'documento' : 'documentos' ?><?= $filtrado ? ' com estes filtros' : '' ?></p>
 

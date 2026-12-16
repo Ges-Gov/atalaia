@@ -6,9 +6,33 @@
  * Freguesia; ano, palavras-chave e destaque na Assembleia). CORE.
  */
 
-/** Categorias para escolher: as habituais da área + as que já existem nos documentos (+ a atual), sem repetidas. */
-function docCategorias(PDO $pdo, string $tabela, array $padrao, string $atual = ''): array
+require_once __DIR__ . '/../../includes/documentos_tipos.php';
+
+/**
+ * Categorias (tipos) para escolher. Desde 16/12/2026 vêm de Sistema › Tabelas (documentos_tipos), pela ordem da Junta:
+ * no formulário só os tipos visíveis (+ o do documento, se entretanto foi ocultado); nos filtros ($paraFiltro) todos os
+ * tipos e ainda os nomes que só existem nos documentos. Sem a tabela (migração 099 por correr): o comportamento antigo,
+ * as habituais da área + as que já existem nos documentos (+ a atual).
+ */
+function docCategorias(PDO $pdo, string $tabela, array $padrao, string $atual = '', bool $paraFiltro = false): array
 {
+    $area = $tabela === 'assembleia_documentos' ? 'assembleia' : 'freguesia';
+    $tipos = tiposDocumento($pdo, $area, !$paraFiltro);
+    if ($tipos || tiposDocumento($pdo, $area, false)) {
+        $lista = $tipos;
+        $tem = array_map(fn($c) => mb_strtolower(trim($c)), $lista);
+        if ($paraFiltro) {
+            try {
+                $sqlArea = $tabela === 'documentos' ? " AND area = 'freguesia'" : "";
+                foreach ($pdo->query("SELECT DISTINCT categoria FROM `$tabela` WHERE categoria IS NOT NULL AND categoria <> ''$sqlArea ORDER BY categoria ASC")->fetchAll(PDO::FETCH_COLUMN) as $c) {
+                    if (!in_array(mb_strtolower(trim($c)), $tem, true)) { $lista[] = $c; $tem[] = mb_strtolower(trim($c)); }
+                }
+            } catch (Throwable $e) {}
+        }
+        if ($atual !== '' && !in_array(mb_strtolower(trim($atual)), $tem, true)) $lista[] = $atual;
+        return $lista;
+    }
+
     $lista = $padrao;
     try {
         foreach ($pdo->query("SELECT DISTINCT categoria FROM `$tabela` WHERE categoria IS NOT NULL AND categoria <> '' ORDER BY categoria ASC")->fetchAll(PDO::FETCH_COLUMN) as $c) {

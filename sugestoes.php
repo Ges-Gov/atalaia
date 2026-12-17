@@ -38,6 +38,7 @@ if (empty($_SESSION['sugestoes_token'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     limitarEnvioPublico($pdo, 'sugestao', 10, 300);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'sugestao');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     foreach ($campos as $k => $v) {
         $campos[$k] = trim((string)($_POST[$k] ?? ''));
     }
@@ -145,7 +146,7 @@ require_once "includes/header.php";
                 <div class="sugestoes-alerta erro"><?= htmlspecialchars($erro) ?></div>
             <?php endif; ?>
 
-            <form method="post" action="/sugestoes.php" novalidate>
+            <form method="post" action="/sugestoes.php" novalidate><?= campoAntiRobo('sugestao') ?>
                 <input type="hidden" name="token" value="<?= htmlspecialchars($_SESSION['sugestoes_token']) ?>">
                 <div class="sugestoes-isco" aria-hidden="true">
                     <label for="sug-website">Não preencher</label>

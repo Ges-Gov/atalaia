@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     die("Acesso inválido.");
 }
     limitarEnvioPublico($pdo, 'documento', 10, 300);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'documento');   // robôs: campo-isco e tempo mínimo (17/12/2026)
 
 function limpar($v) {
     return htmlspecialchars(trim($v), ENT_QUOTES, 'UTF-8');

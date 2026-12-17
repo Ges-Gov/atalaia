@@ -26,6 +26,7 @@ if ($evento && !empty($evento['inscricoes_ativas'])) {
 
 if ($evento && !empty($evento['inscricoes_ativas']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['inscrever_evento'])) {
     limitarEnvioPublico($pdo, 'inscricao', 30, 1000);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'inscricao');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $nomeInsc = trim($_POST['nome'] ?? '');
     $emailInsc = trim($_POST['email'] ?? '');
     $telefoneInsc = trim($_POST['telefone'] ?? '');
@@ -358,7 +359,7 @@ $emailShareEvento = 'mailto:?subject=' . rawurlencode($tituloPartilhaEvento) . '
                         <?php if ($inscricaoErro && $inscricaoErro !== 'campos'): ?>
                             <div class="evento-inscricao-erro" role="alert"><?= htmlspecialchars($inscricaoErro) ?></div>
                         <?php endif; ?>
-                        <form method="POST" class="evento-inscricao-form" id="formInscricaoEvento"<?= eventoCamposTemFicheiro($camposExtraEvento) ? ' enctype="multipart/form-data"' : '' ?>>
+                        <form method="POST" class="evento-inscricao-form" id="formInscricaoEvento"<?= eventoCamposTemFicheiro($camposExtraEvento) ? ' enctype="multipart/form-data"' : '' ?>><?= campoAntiRobo('inscricao') ?>
                             <input type="hidden" name="inscrever_evento" value="1">
                             <?php /* * no obrigatório e erros junto a cada campo (acessibilidade, 18/11/2026) */ ?>
                             <?= resumoErros($errosCampo, ['nome' => 'inscNome', 'email' => 'inscEmail', 'telefone' => 'inscTelefone', 'num_pessoas' => 'inscNumPessoas']) ?>

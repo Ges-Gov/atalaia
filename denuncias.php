@@ -40,6 +40,7 @@ $categorias = [
 
 if($_SERVER['REQUEST_METHOD']==='POST'){
     limitarEnvioPublico($pdo, 'denuncia', 10, 200);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'denuncia');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $tipo=trim($_POST['tipo']??'');
     $categoria=trim($_POST['categoria']??'');
     $assunto=trim($_POST['assunto']??'');
@@ -115,7 +116,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 <section class="section dn-shell"><div class="container"><div class="dn-card">
     <?php if($erro): ?><div class="dn-alert" role="alert"><?= htmlspecialchars($erro) ?></div><?php endif; ?>
 
-    <form method="POST" enctype="multipart/form-data" class="dn-form" id="formDenuncia">
+    <form method="POST" enctype="multipart/form-data" class="dn-form" id="formDenuncia"><?= campoAntiRobo('denuncia') ?>
         <?php /* etiquetas ligadas aos campos, erros junto a cada campo e o tipo escolhido mantido (acessibilidade, 18/11/2026) */ ?>
         <?= resumoErros($errosCampo, ['tipo' => 'dnTipoExterno', 'assunto' => 'dnAssunto', 'categoria' => 'dnCategoria', 'descricao' => 'dnDescricao', 'anexos' => 'dnAnexos', 'telefone' => 'dnTelefone', 'email' => 'dnEmail']) ?>
         <?php $tipoEscolhido = $_POST['tipo'] ?? ''; ?>

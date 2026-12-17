@@ -28,6 +28,7 @@ if (!empty($_SERVER['HTTP_REFERER'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     limitarEnvioPublico($pdo, 'newsletter', 10, 300);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'newsletter');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $email = trim($_POST['email'] ?? '');
     $honeypot = trim($_POST['website'] ?? '');
 

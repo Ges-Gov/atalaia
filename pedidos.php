@@ -97,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['categoria'])) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    travarRobos($pdo, 'pedido');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $cidadaoId = $cidadaoLogado['id'] ?? null;
 
     $nome = trim($_POST['nome'] ?? '');
@@ -361,7 +362,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sucesso) {
                 <div class="alerta-erro"><?= htmlspecialchars($erro) ?></div>
             <?php endif; ?>
 
-            <form method="POST" enctype="multipart/form-data" class="form-publico form-pedido-premium" id="formPedido">
+            <form method="POST" enctype="multipart/form-data" class="form-publico form-pedido-premium" id="formPedido"><?= campoAntiRobo('pedido') ?>
                 <input type="text" name="site_web" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
 
                 <?php /* etiqueta visível por cima de cada campo (antes o nome do campo só estava no texto de exemplo);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/includes/seguranca.php";   // robôs (17/12/2026)
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -34,6 +35,7 @@ $valores = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    travarRobos($pdo, 'marcacao');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $cidadaoId = $cidadaoLogado['id'] ?? null;
 
     $nome = trim($_POST['nome'] ?? '');
@@ -792,7 +794,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 <?php endif; ?>
 
-                <form method="POST" class="marcacoes-form" id="marcacoesForm">
+                <form method="POST" class="marcacoes-form" id="marcacoesForm"><?= campoAntiRobo('marcacao') ?>
                     <input type="text" name="site_web" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
                     <?php /* erros junto a cada campo, com resumo no topo (acessibilidade, 18/11/2026) */ ?>
                     <?= resumoErros($errosCampo, ['nome' => 'marc-nome', 'email' => 'marc-email', 'telefone' => 'marc-telefone', 'assunto' => 'marc-assunto', 'recurso' => 'marc-recurso', 'data_marcacao' => 'marc-data', 'hora_marcacao' => 'marc-hora', 'hora_inicio' => 'marc-hora-inicio', 'hora_fim' => 'marc-hora-fim', 'mensagem' => 'marc-mensagem', 'finalidade' => 'marc-finalidade']) ?>

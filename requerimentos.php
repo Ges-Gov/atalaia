@@ -32,6 +32,7 @@ $emailForm = $cidadaoLogado['email'] ?? '';
 $telefoneForm = $cidadaoLogado['telefone'] ?? '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    travarRobos($pdo, 'requerimento');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $cidadaoId = $cidadaoLogado['id'] ?? null;
 
     $nome = trim($_POST['nome'] ?? '');
@@ -913,7 +914,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$sucesso) {
                         <div class="req-alert error"><?= htmlspecialchars($erro) ?></div>
                     <?php endif; ?>
 
-                    <form method="POST" enctype="multipart/form-data" class="form-publico req-form-premium">
+                    <form method="POST" enctype="multipart/form-data" class="form-publico req-form-premium"><?= campoAntiRobo('requerimento') ?>
                         <input type="text" name="site_web" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
 
                         <?php /* etiqueta visível por cima de cada campo, * nos obrigatórios, erros junto ao campo (18/11/2026) */ ?>

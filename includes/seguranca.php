@@ -221,3 +221,89 @@ function enviarFicheiroPrivado(string $caminho, string $nomeMostrado): void
     readfile($caminho);
     exit;
 }
+
+/**
+ * Proteção contra robôs nos formulários públicos (17/12/2026, CORE). Sem CAPTCHA (o Selo da AMA penaliza-o).
+ * No formulário:   <?= campoAntiRobo('contacto') ?>     (logo a seguir ao <form ...>)
+ * No tratamento:   travarRobos($pdo, 'contacto');        (no início do POST, depois do limitarEnvioPublico)
+ * Apanha: (1) o campo escondido preenchido (as pessoas não o veem, os robôs preenchem tudo); (2) envios sem a marca do
+ * formulário (robôs que fazem POST direto); (3) envios em menos de 2 segundos depois de abrir a página;
+ * (4) marcas com mais de 7 dias ou adulteradas. A marca é assinada com uma chave tirada do db_config.php de cada site.
+ * Quem é apanhado vê uma página que diz para voltar atrás e tentar outra vez (nada é gravado nem enviado); cada caso fica
+ * contado em seguranca_limites com a ação «robo_<formulário>».
+ */
+const ANTIROBO_MIN_SEGUNDOS = 2;
+const ANTIROBO_MAX_SEGUNDOS = 7 * 86400;
+
+function antiRoboChave(): string
+{
+    static $chave = null;
+    if ($chave === null) {
+        $c = @include __DIR__ . '/db_config.php';
+        $c = is_array($c) ? $c : [];
+        $chave = hash('sha256', 'antirobo|' . ($c['db'] ?? '') . '|' . ($c['user'] ?? '') . '|' . ($c['pass'] ?? '') . '|' . __DIR__);
+    }
+    return $chave;
+}
+
+function antiRoboAssinatura(string $form, int $t): string
+{
+    return substr(hash_hmac('sha256', $form . '|' . $t, antiRoboChave()), 0, 24);
+}
+
+/** Campos a pôr dentro do <form>: a marca (hora assinada) e o campo-isco, invisível e fora da ordem do teclado. */
+function campoAntiRobo(string $form): string
+{
+    static $n = 0;
+    $n++;
+    $t = time();
+    $id = 'ar-' . preg_replace('/[^a-z0-9]/', '', strtolower($form)) . '-' . $n;
+    return '<input type="hidden" name="_ar_m" value="' . $t . '.' . antiRoboAssinatura($form, $t) . '">'
+        . '<div aria-hidden="true" style="position:absolute!important;left:-10000px!important;top:auto;width:1px;height:1px;overflow:hidden">'
+        . '<label for="' . $id . '">Deixe este campo em branco</label>'
+        . '<input type="text" id="' . $id . '" name="ref_extra" value="" tabindex="-1" autocomplete="off"></div>';
+}
+
+/** O envio parece de um robô? Devolve o motivo ('' = parece uma pessoa). */
+function motivoRobo(string $form): string
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') return '';
+    // POST vazio (ex.: envio maior que o post_max_size): deixa a página tratar o erro como sempre
+    if (empty($_POST) && empty($_FILES)) return '';
+    if (trim((string)($_POST['ref_extra'] ?? '')) !== '') return 'isco';
+    $marca = (string)($_POST['_ar_m'] ?? '');
+    if (!preg_match('/^(\d{9,11})\.([a-f0-9]{24})$/', $marca, $m)) return 'sem_marca';
+    $t = (int)$m[1];
+    if (!hash_equals(antiRoboAssinatura($form, $t), $m[2])) return 'marca_errada';
+    $idade = time() - $t;
+    if ($idade < ANTIROBO_MIN_SEGUNDOS) return 'rapido';
+    if ($idade > ANTIROBO_MAX_SEGUNDOS) return 'antiga';
+    return '';
+}
+
+/** No início do tratamento: se parece um robô, conta-o, mostra uma página simples e termina (nada é gravado). */
+function travarRobos(PDO $pdo, string $form): void
+{
+    $motivo = motivoRobo($form);
+    if ($motivo === '') return;
+    limiteRegistar($pdo, 'robo_' . $form, $motivo . '|' . ipCliente());
+    // Voltar: a página de onde veio, se for deste site (o formulário); senão a página inicial
+    $voltar = '/';
+    $ref = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if (!empty($ref['path']) && ($ref['host'] ?? '') === ($_SERVER['HTTP_HOST'] ?? '') && preg_match('#^/[A-Za-z0-9._/-]*$#', $ref['path'])) {
+        $voltar = $ref['path'] . (isset($ref['query']) ? '?' . $ref['query'] : '');
+    }
+    while (ob_get_level()) ob_end_clean();
+    http_response_code(400);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo '<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="robots" content="noindex"><title>Não foi possível enviar</title><style>'
+        . 'body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f5f8;color:#1b2430;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}'
+        . 'main{max-width:520px;background:#fff;border:1px solid #e2e7ee;border-radius:18px;padding:32px}h1{font-size:1.5rem;margin:0 0 10px}p{margin:0 0 14px;color:#3f4a59}'
+        . 'a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border-radius:12px;background:#1b2430;color:#fff;font-weight:600;text-decoration:none}'
+        . 'a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}</style></head><body><main>'
+        . '<h1>Não foi possível enviar</h1><p>O formulário não foi enviado. Volte à página anterior, carregue-a de novo e envie outra vez. '
+        . 'Se o problema continuar, contacte a Junta por telefone ou por email.</p><a href="' . htmlspecialchars($voltar, ENT_QUOTES) . '">Voltar ao formulário</a></main></body></html>';
+    exit;
+}

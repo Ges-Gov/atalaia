@@ -184,7 +184,7 @@ if (isset($pdo)) {
                     <p class="rodape__ok" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Obrigado por subscrever!</p>
                 <?php else: ?>
                     <?php /* 18/11/2026 (acessibilidade): a frase visível é a etiqueta do campo — o AccessMonitor exige etiqueta visível antes do campo */ ?>
-                    <form class="rodape__newsletter" method="POST" action="/newsletter-subscrever.php">
+                    <form class="rodape__newsletter" method="POST" action="/newsletter-subscrever.php"><?php require_once __DIR__ . '/seguranca.php'; ?><?= campoAntiRobo('newsletter') ?>
                         <label class="rodape__texto rodape__etiqueta" for="rodapeEmail">Receba as notícias e avisos da Junta no seu email.</label>
                         <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
                         <input id="rodapeEmail" type="email" name="email" placeholder="O seu email" autocomplete="email" required>

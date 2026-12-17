@@ -144,7 +144,7 @@ padding:22px;
             <span class="section-kicker"><?= te('documentos_automaticos.formulario.kicker') ?></span>
             <h2><?= te('documentos_automaticos.formulario.titulo') ?></h2>
 
-            <form method="POST" action="gerar-submeter-documento.php" class="form-publico docs-auto-form" enctype="multipart/form-data">
+            <form method="POST" action="gerar-submeter-documento.php" class="form-publico docs-auto-form" enctype="multipart/form-data"><?php require_once __DIR__ . '/includes/seguranca.php'; ?><?= campoAntiRobo('documento') ?>
 
                 <?php /* etiqueta visível por cima de cada campo, * nos obrigatórios, erros junto ao campo e larguras à
                          medida dos dados: NIF, Cartão de Cidadão e data (acessibilidade, 18/11/2026) */ ?>

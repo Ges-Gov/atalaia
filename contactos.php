@@ -37,6 +37,7 @@ $dadosForm = ['nome' => '', 'email' => '', 'telefone' => '', 'assunto' => '', 'm
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['form_contacto'])) {
     limitarEnvioPublico($pdo, 'contacto', 10, 300);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'contacto');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     foreach ($dadosForm as $k => $v) $dadosForm[$k] = trim((string)($_POST[$k] ?? ''));
 
     $spam = ($_POST['website'] ?? '') !== ''                                   // campo-isco escondido
@@ -383,7 +384,7 @@ a.ct-rapido:hover{transform:translateY(-4px);box-shadow:var(--sombra-cartao-hove
                             </div>
                         <?php endif; ?>
 
-                        <form method="POST" action="contactos.php#formulario" novalidate>
+                        <form method="POST" action="contactos.php#formulario" novalidate><?= campoAntiRobo('contacto') ?>
                             <input type="hidden" name="form_contacto" value="1">
                             <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf_contacto']) ?>">
                             <input type="hidden" name="t" value="<?= time() ?>">

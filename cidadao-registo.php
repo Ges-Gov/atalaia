@@ -9,6 +9,7 @@ $sucesso = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     limitarEnvioPublico($pdo, 'registo', 5, 100);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'registo');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $nome = trim($_POST['nome'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $telefone = trim($_POST['telefone'] ?? '');
@@ -101,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <?php if (!$sucesso): ?>
-                    <form method="POST" class="cidadao-registo-form">
+                    <form method="POST" class="cidadao-registo-form"><?= campoAntiRobo('registo') ?>
                         <?php /* etiqueta visível por cima de cada caixa, * nos obrigatórios, erros junto ao campo (18/11/2026) */ ?>
                         <?= resumoErros($errosCampo, ['nome' => 'registoNome', 'email' => 'registoEmail', 'telefone' => 'registoTelefone', 'password' => 'registoPassword']) ?>
                         <?= notaObrigatorios() ?>

@@ -8,6 +8,7 @@ $erro = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     limitarEnvioPublico($pdo, 'recuperar', 5, 100);   // limite por IP guardado na BD (09/12/2026)
+    travarRobos($pdo, 'recuperar');   // robôs: campo-isco e tempo mínimo (17/12/2026)
     $email = trim($_POST['email'] ?? '');
 
     $stmt = $pdo->prepare("SELECT * FROM cidadaos WHERE email = ? AND ativo = 1");
@@ -80,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 <?php endif; ?>
 
-                <form method="POST" class="recuperar-form">
+                <form method="POST" class="recuperar-form"><?= campoAntiRobo('recuperar') ?>
                     <?php /* etiqueta visível (acessibilidade, 18/11/2026); campo único, por isso sem nota de obrigatórios */ ?>
                     <label class="campo-rotulo" for="recuperarEmail"><?= htmlspecialchars(rotuloTexto(tx('recuperar_password.formulario.ph_email'))) ?></label>
                     <div class="recuperar-input-group">

@@ -241,7 +241,54 @@ function guardarImagensNoAlbum(PDO $pdo, int $albumId, array $ficheiros): array
 }
 
 /**
- * Apaga uma imagem do álbum (linha + ficheiro em disco).
+ * O ficheiro de uma fotografia ainda é usado em algum sítio do site? (17/12/2026)
+ * A mesma fotografia pode estar numa notícia, num evento, num slide, num ponto de interesse e num álbum
+ * automático da galeria, tudo com o MESMO ficheiro. Apagar a foto da galeria apagava o ficheiro e a notícia
+ * ficava sem imagem (Vale de Água, 16/12/2026). Procura o nome do ficheiro em todas as colunas de texto da BD
+ * (chamar DEPOIS de apagar a linha que se está a tirar). Na dúvida (erro numa consulta) responde que sim.
+ */
+function ficheiroImagemEmUso(PDO $pdo, string $ficheiro): bool
+{
+    $nome = basename(str_replace('\\', '/', $ficheiro));
+    if ($nome === '' || $nome === '.' || $nome === '..') return true;
+    $ignorar = ['creditos_imagens', 'migracoes', 'visitas_diarias', 'seguranca_limites'];   // um crédito não segura o ficheiro
+    try {
+        $colunas = $pdo->query("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
+                                WHERE TABLE_SCHEMA = DATABASE()
+                                  AND DATA_TYPE IN ('char','varchar','tinytext','text','mediumtext','longtext','json')")
+                       ->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return true;
+    }
+    $porTabela = [];
+    foreach ($colunas as $c) {
+        if (!in_array(strtolower($c['TABLE_NAME']), $ignorar, true)) $porTabela[$c['TABLE_NAME']][] = $c['COLUMN_NAME'];
+    }
+    $padrao = '%' . addcslashes($nome, '%_\\') . '%';
+    $citar = fn(string $n): string => '`' . str_replace('`', '``', $n) . '`';
+    foreach ($porTabela as $tabela => $cols) {
+        $onde = implode(' OR ', array_map(fn($c) => $citar($c) . ' LIKE ?', $cols));
+        try {
+            $st = $pdo->prepare('SELECT 1 FROM ' . $citar($tabela) . " WHERE $onde LIMIT 1");
+            $st->execute(array_fill(0, count($cols), $padrao));
+            if ($st->fetchColumn()) return true;
+        } catch (Throwable $e) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Apaga o ficheiro só se já nada no site o usa (ver ficheiroImagemEmUso). Devolve true se o apagou. */
+function apagarFicheiroImagemSeNaoUsado(PDO $pdo, string $caminho): bool
+{
+    if (!is_file($caminho) || ficheiroImagemEmUso($pdo, $caminho)) return false;
+    return @unlink($caminho);
+}
+
+/**
+ * Apaga uma imagem do álbum: a linha sai sempre; o ficheiro só sai do disco se nada mais o usar
+ * (17/12/2026 — antes apagava sempre e deixava notícias/eventos/slides sem imagem).
  */
 function apagarImagemDaGaleria(PDO $pdo, int $imagemId): void
 {
@@ -251,11 +298,6 @@ function apagarImagemDaGaleria(PDO $pdo, int $imagemId): void
 
     if (!$img) {
         return;
-    }
-
-    $caminho = __DIR__ . "/.." . GALERIA_DIR . $img['ficheiro'];
-    if (is_file($caminho)) {
-        @unlink($caminho);
     }
 
     $pdo->prepare("DELETE FROM galeria_imagens WHERE id = ?")->execute([$imagemId]);
@@ -269,6 +311,8 @@ function apagarImagemDaGaleria(PDO $pdo, int $imagemId): void
         )
         WHERE a.id = ? AND a.capa = ?
     ")->execute([(int)$img['album_id'], $img['ficheiro']]);
+
+    apagarFicheiroImagemSeNaoUsado($pdo, __DIR__ . "/.." . GALERIA_DIR . $img['ficheiro']);
 }
 
 /**

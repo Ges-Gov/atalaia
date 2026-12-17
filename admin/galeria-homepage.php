@@ -5,6 +5,7 @@ $adminActive = "galeria-homepage";
 
 require_once __DIR__ . "/includes/auth.php";
 require_once __DIR__ . "/../includes/db.php";
+require_once __DIR__ . "/../includes/galeria.php";   // apagarFicheiroImagemSeNaoUsado()
 
 $mensagem = "";
 $erro = "";
@@ -17,14 +18,11 @@ if (isset($_GET['eliminar'])) {
     $img = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($img) {
-        $caminho = __DIR__ . "/../assets/img/" . $img['imagem'];
-
-        if (is_file($caminho)) {
-            @unlink($caminho);
-        }
-
         $stmt = $pdo->prepare("DELETE FROM homepage_galeria WHERE id = ?");
         $stmt->execute([$id]);
+
+        // o ficheiro só sai do disco se nada mais o usar (17/12/2026, includes/galeria.php)
+        apagarFicheiroImagemSeNaoUsado($pdo, __DIR__ . "/../assets/img/" . $img['imagem']);
 
         header("Location: galeria-homepage.php?ok=eliminado");
         exit;

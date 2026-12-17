@@ -28,18 +28,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['criar_album'])) {
     }
 }
 
-// Eliminar álbum (as imagens caem por ON DELETE CASCADE; apagamos os ficheiros antes)
+// Eliminar álbum (as imagens caem por ON DELETE CASCADE). Os ficheiros só saem do disco se nada mais os usar
+// (17/12/2026): os álbuns automáticos das notícias/eventos usam os mesmos ficheiros que a notícia/o evento.
 if (isset($_GET['eliminar'])) {
     $id = (int)$_GET['eliminar'];
 
-    foreach (imagensDoAlbum($pdo, $id, false) as $img) {
-        $caminho = __DIR__ . "/.." . GALERIA_DIR . $img['ficheiro'];
-        if (is_file($caminho)) {
-            @unlink($caminho);
-        }
-    }
-
+    $ficheirosAlbum = array_column(imagensDoAlbum($pdo, $id, false), 'ficheiro');
+    $pdo->prepare("DELETE FROM galeria_imagens WHERE album_id = ?")->execute([$id]);
     $pdo->prepare("DELETE FROM galeria_albuns WHERE id = ?")->execute([$id]);
+    foreach (array_unique($ficheirosAlbum) as $f) {
+        apagarFicheiroImagemSeNaoUsado($pdo, __DIR__ . "/.." . GALERIA_DIR . $f);
+    }
 
     header("Location: galeria-albuns.php?ok=eliminado");
     exit;

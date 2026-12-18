@@ -9224,6 +9224,7 @@ body .site-header .header-inner .brand.brand--so-logo img{ height:68px !importan
 @media (max-width: 850px){
     .hero-slide[data-img-movel]{ background-image:var(--img-movel) !important; }
     .hero-slide[data-pos-movel]{ background-position:var(--pos-movel) !important; }
+    .hero-slide[data-pos-movel]::before{ background-position:var(--pos-movel) !important; }   /* a camada do Ken Burns (18/12/2026) */
 }
 
 /* Modo escuro (30/10/2026): formulário de Sugestões (cartão branco com letra branca), opções das Marcações

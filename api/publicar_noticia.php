@@ -16,6 +16,8 @@
  * com getimagesize, PDF pelo cabeçalho) e gravados com nome novo. Os textos são guardados como texto simples.
  *
  * Resposta JSON: {"ok": true, "tipo": "...", "id": 123, "url": "..."} ou {"ok": false, "erro": "..."}.
+ * 18/12/2026: um documento cujo ficheiro já lá está (igual byte a byte) não entra outra vez — 409 com
+ * {"ok": false, "repetido": true, "id": ..., "titulo": "...", "url": "..."} (o link é o do que já estava).
  */
 
 const PUBLICAR_CHAVE_SHA256 = 'db483e49a3b9d784b45cf915b8b6ea82bbad0a77c89bd1535a8320d90889ba24';
@@ -71,6 +73,31 @@ function publicarData(string $campo, bool $soData = false): ?string
 function publicarEnviado(?array $f): bool
 {
     return $f && ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && !empty($f['tmp_name']) && is_uploaded_file($f['tmp_name']);
+}
+
+/**
+ * 18/12/2026: se o mesmo ficheiro (igual byte a byte) já está publicado nesta tabela, responde 409 com o link dele em
+ * vez de o pôr duas vezes. Só abre os ficheiros com o mesmo tamanho, por isso é rápido mesmo com muitos documentos.
+ */
+function publicarSeRepetido(PDO $pdo, string $tabela, string $pasta, string $url, array $f): void
+{
+    $tamanho = (int)filesize($f['tmp_name']);
+    try {
+        $linhas = $pdo->query("SELECT id, titulo, ficheiro FROM $tabela WHERE ativo = 1")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return;
+    }
+    $hash = null;
+    foreach ($linhas as $l) {
+        $nome = basename((string)$l['ficheiro']);
+        $caminho = $pasta . $nome;
+        if ($nome === '' || !is_file($caminho) || filesize($caminho) !== $tamanho) continue;
+        $hash ??= sha1_file($f['tmp_name']);
+        if (sha1_file($caminho) === $hash) {
+            publicarResponder(409, ['ok' => false, 'repetido' => true, 'id' => (int)$l['id'], 'titulo' => (string)$l['titulo'],
+                'url' => $url . rawurlencode($nome), 'erro' => 'Este documento já está no site («' . $l['titulo'] . '»).']);
+        }
+    }
 }
 
 /** Grava uma imagem (jpg/png/webp verdadeira, até 15 MB) em assets/img/ com $prefixo. Devolve o nome ou null. */
@@ -184,6 +211,7 @@ if ($tipo === 'documento') {
         publicarResponder(422, ['ok' => false, 'erro' => 'O ficheiro não é um PDF válido.']);
     }
     $pasta = __DIR__ . '/../assets/docs/';
+    publicarSeRepetido($pdo, 'documentos', $pasta, 'assets/docs/', $f);
     if (!is_dir($pasta)) @mkdir($pasta, 0775, true);
     $nome = 'documento_' . time() . '_' . mt_rand(1000, 9999) . '.pdf';
     if (!move_uploaded_file($f['tmp_name'], $pasta . $nome)) {
@@ -228,6 +256,7 @@ if ($tipo === 'documento_assembleia') {
         publicarResponder(422, ['ok' => false, 'erro' => 'Tipo de ficheiro não permitido (PDF, Word, Excel, ZIP ou imagem).']);
     }
     $pasta = __DIR__ . '/../uploads/assembleia/';
+    publicarSeRepetido($pdo, 'assembleia_documentos', $pasta, 'uploads/assembleia/', $f);
     if (!is_dir($pasta)) @mkdir($pasta, 0775, true);
     $nome = 'assembleia_' . date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], $pasta . $nome)) {

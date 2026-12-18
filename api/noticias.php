@@ -8,6 +8,8 @@
  *
  * Versão 2 (11/2026): também os documentos publicados por categoria (total e data do último — para o semáforo
  * dos documentos obrigatórios) e as visitas por mês (só totais, do includes/visitas.php).
+ * Versão 3 (18/12/2026): também «lista_documentos» — título, categoria, data, link e tamanho de cada documento
+ * publicado (o que as páginas de documentos já mostram), para não se publicar duas vezes o mesmo a partir da Intranet.
  * 18/11/2026: também «acessibilidade» — a última avaliação (DL 83/2018) ou null; a Intranet antiga ignora o campo.
  */
 if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
@@ -59,6 +61,30 @@ foreach ($tentar("SELECT categoria, COUNT(*) total, MAX(COALESCE(data_documento,
     $documentos[] = ['origem' => 'assembleia', 'categoria' => (string) $d['categoria'], 'total' => (int) $d['total'], 'ultimo' => $data($d['ultimo'])];
 }
 
+// Versão 3 (18/12/2026): a lista dos documentos publicados (os mais recentes de cada lado), com o tamanho do
+// ficheiro — a Intranet e a app das juntas veem assim se um documento dos programas GesGov já está no site.
+$listaDocumentos = [];
+$tamanho = function (string $pasta, string $ficheiro): ?int {
+    $nome = basename($ficheiro);
+    $caminho = __DIR__ . '/../' . $pasta . $nome;
+    return $nome !== '' && is_file($caminho) ? (int)filesize($caminho) : null;
+};
+$listaJunta = $tentar("SELECT id, titulo, categoria, ficheiro, COALESCE(data_documento, DATE(criado_em)) data FROM documentos
+    WHERE ativo = 1 AND arquivado_em IS NULL ORDER BY id DESC LIMIT 400")
+    ?: $tentar("SELECT id, titulo, categoria, ficheiro, COALESCE(data_documento, DATE(criado_em)) data FROM documentos
+    WHERE ativo = 1 ORDER BY id DESC LIMIT 400");
+foreach ($listaJunta as $d) {
+    $listaDocumentos[] = ['origem' => 'junta', 'titulo' => (string)$d['titulo'], 'categoria' => (string)$d['categoria'],
+        'data' => $data($d['data']), 'url' => 'assets/docs/' . rawurlencode(basename((string)$d['ficheiro'])),
+        'tamanho' => $tamanho('assets/docs/', (string)$d['ficheiro'])];
+}
+foreach ($tentar("SELECT id, titulo, categoria, ficheiro, COALESCE(data_documento, DATE(criado_em)) data FROM assembleia_documentos
+    WHERE ativo = 1 ORDER BY id DESC LIMIT 400") as $d) {
+    $listaDocumentos[] = ['origem' => 'assembleia', 'titulo' => (string)$d['titulo'], 'categoria' => (string)$d['categoria'],
+        'data' => $data($d['data']), 'url' => 'uploads/assembleia/' . rawurlencode(basename((string)$d['ficheiro'])),
+        'tamanho' => $tamanho('uploads/assembleia/', (string)$d['ficheiro'])];
+}
+
 // Visitas: só totais por mês (últimos 13 meses) e dos últimos 30 dias — nada por pessoa.
 $visitasMeses = [];
 foreach ($tentar("SELECT DATE_FORMAT(data, '%Y-%m') mes, SUM(total) total FROM visitas_diarias
@@ -76,7 +102,7 @@ $acessChecklists = $acess ? $tentar('SELECT checklist, data_avaliacao, satisfeit
     WHERE avaliacao_id = ' . (int) $acess['id'] . ' ORDER BY id') : [];
 
 echo json_encode([
-    'versao' => 2,
+    'versao' => 3,
     'site' => [
         'nome' => $campo('nome_site'),
         'email' => $campo('email'),
@@ -94,6 +120,7 @@ echo json_encode([
         'url' => 'evento.php?id=' . (int) $e['id'],
     ], $eventos),
     'documentos' => $documentos,
+    'lista_documentos' => $listaDocumentos,
     'visitas' => [
         'desde' => $data($visitasDesde[0]['desde'] ?? null),
         'ultimos_30_dias' => (int) ($visitas30[0]['total'] ?? 0),

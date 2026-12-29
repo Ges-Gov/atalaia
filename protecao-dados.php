@@ -7,7 +7,7 @@ $erro = '';
 $errosCampo = [];   // erros junto a cada campo (acessibilidade, 18/11/2026)
 
 function gerarCodigoDpo(){
-    return "DPO-" . date("Y") . "-" . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+    return "DPO-" . date("Y") . "-" . codigoAcompanhamento();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -55,7 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log('protecao-dados: aviso por email falhou: ' . $e->getMessage());
         }
 
-        header("Location: dpo-sucesso.php?codigo=" . urlencode($codigo));
+        $_SESSION['dpo_codigo'] = [$codigo, time()];
+        header("Location: dpo-sucesso.php");
         exit;
     }
 }

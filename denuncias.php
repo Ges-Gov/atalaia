@@ -7,7 +7,7 @@ $errosCampo=[];   // erros junto a cada campo (acessibilidade, 18/11/2026)
 $uploadDir=__DIR__."/uploads/denuncias/";
 if(!is_dir($uploadDir)) mkdir($uploadDir,0775,true);
 
-function gerarCodigoDenuncia(){return prefixoPedidos()."-".date("Y")."-".strtoupper(substr(bin2hex(random_bytes(4)),0,8));}
+function gerarCodigoDenuncia(){return prefixoPedidos()."-".date("Y")."-".codigoAcompanhamento();}
 
 function guardarAnexosDenuncia($campo,$uploadDir,&$erro){
     $ficheiros=[]; if(empty($_FILES[$campo]['name'])||!is_array($_FILES[$campo]['name'])) return $ficheiros;
@@ -73,7 +73,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         $denunciaId=(int)$pdo->lastInsertId();
         $anexos=guardarAnexosDenuncia('anexos',$uploadDir,$erro);
         if(!$erro&&!empty($anexos)){ $stmtA=$pdo->prepare("INSERT INTO denuncias_anexos (denuncia_id, ficheiro, ficheiro_original) VALUES (?,?,?)"); foreach($anexos as $a) $stmtA->execute([$denunciaId,$a['ficheiro'],$a['original']]);}
-        if(!$erro){ header("Location: denuncia-sucesso.php?codigo=".urlencode($codigo)); exit; }
+        if(!$erro){ $_SESSION['denuncia_codigo']=[$codigo,time()]; header("Location: denuncia-sucesso.php"); exit; }
     }
 }
 ?>

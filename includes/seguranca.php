@@ -39,6 +39,16 @@ function ipCliente(): string
     return substr($ip, 0, 45);
 }
 
+/**
+ * Marca de quem fez o pedido, para contar envios sem guardar o IP (29/12/2026). O Canal de Denúncias aceita denúncias
+ * anónimas e o IP ficava na BD com a mesma hora da denúncia. A marca é cifrada com a chave do site e muda todos os dias e
+ * em cada formulário: chega para os limites, mas não diz quem foi nem liga uma denúncia a outro formulário.
+ */
+function marcaVisitante(string $acao): string
+{
+    return substr(hash_hmac('sha256', $acao . '|' . date('Y-m-d') . '|' . ipCliente(), antiRoboChave()), 0, 32);
+}
+
 function limitesTabela(PDO $pdo): bool
 {
     static $ok = null;
@@ -52,10 +62,6 @@ function limitesTabela(PDO $pdo): bool
             KEY idx_acao_quem (acao, quem, quando),
             KEY idx_quando (quando)
         )");
-        // Arrumação de vez em quando: nada com mais de 2 dias interessa
-        if (mt_rand(1, 50) === 1) {
-            $pdo->query("DELETE FROM seguranca_limites WHERE quando < (NOW() - INTERVAL 2 DAY)");
-        }
         $ok = true;
     } catch (Throwable $e) {
         $ok = false;
@@ -80,6 +86,8 @@ function limiteRegistar(PDO $pdo, string $acao, string $quem): void
 {
     if (!limitesTabela($pdo)) return;
     try {
+        // nada com mais de 2 dias interessa; sempre que se regista (antes era só às vezes e num site parado ficava meses)
+        $pdo->query("DELETE FROM seguranca_limites WHERE quando < (NOW() - INTERVAL 2 DAY)");
         $pdo->prepare("INSERT INTO seguranca_limites (acao, quem, quando) VALUES (?, ?, NOW())")
             ->execute([$acao, mb_substr($quem, 0, 190)]);
     } catch (Throwable $e) {
@@ -135,7 +143,7 @@ function loginCerto(PDO $pdo, string $area, string $utilizador): void
  */
 function envioPublicoPermitido(PDO $pdo, string $acao, int $porIp = 5, int $porDia = 200): bool
 {
-    $ip = ipCliente();
+    $ip = marcaVisitante("env_$acao");
     if (limiteAtingido($pdo, "env_$acao", $ip, $porIp, 3600) || limiteAtingido($pdo, "env_{$acao}_dia", 'site', $porDia, 86400)) {
         return false;
     }
@@ -165,6 +173,28 @@ function limitarEnvioPublico(PDO $pdo, string $acao, int $porIp = 10, int $porDi
         . '<h1>Demasiados envios seguidos</h1><p>Recebemos vários envios deste endereço há pouco tempo. Por segurança, espere uma hora e tente outra vez, '
         . 'ou contacte a Junta por telefone ou por email.</p><a href="/">Voltar à página inicial</a></main></body></html>';
     exit;
+}
+
+/**
+ * Consultas só com o código (denúncias e pedidos de proteção de dados), 29/12/2026: 10 códigos errados em 15 minutos e
+ * tem de se esperar. codigoAcompanhamento() dá 10 caracteres sem os que se confundem (0/O e 1/I).
+ */
+function consultaBloqueada(PDO $pdo, string $qual): bool
+{
+    return limiteAtingido($pdo, "cons_$qual", marcaVisitante("cons_$qual"), 10, 900);
+}
+
+function consultaFalhou(PDO $pdo, string $qual): void
+{
+    limiteRegistar($pdo, "cons_$qual", marcaVisitante("cons_$qual"));
+}
+
+function codigoAcompanhamento(int $n = 10): string
+{
+    $letras = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    $c = '';
+    for ($i = 0; $i < $n; $i++) $c .= $letras[random_int(0, 31)];
+    return $c;
 }
 
 /** Nome que ninguém adivinha: prefixo_<32 hexadecimais>.ext */
@@ -286,7 +316,7 @@ function travarRobos(PDO $pdo, string $form): void
 {
     $motivo = motivoRobo($form);
     if ($motivo === '') return;
-    limiteRegistar($pdo, 'robo_' . $form, $motivo . '|' . ipCliente());
+    limiteRegistar($pdo, 'robo_' . $form, $motivo . '|' . marcaVisitante('robo_' . $form));
     // Voltar: a página de onde veio, se for deste site (o formulário); senão a página inicial
     $voltar = '/';
     $ref = parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''));

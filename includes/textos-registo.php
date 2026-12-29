@@ -1627,7 +1627,7 @@ return [
         'campos' => [
             'consultar_dpo.conteudo.titulo' => ['Título', 'Consultar Pedido RGPD'],
             'consultar_dpo.conteudo.texto' => ['Texto', 'Introduza o código recebido após submissão do pedido.', 'texto'],
-            'consultar_dpo.conteudo.exemplo' => ['Exemplo dentro do campo do código', 'Ex: DPO-2026-ABCDEFGH'],
+            'consultar_dpo.conteudo.exemplo' => ['Exemplo dentro do campo do código', 'Ex: DPO-2026-ABCDEFGHJK'],
             'consultar_dpo.resultado.nao_encontrado' => ['Mensagem quando o código não existe', 'Não foi encontrado nenhum pedido com esse código.', 'texto'],
             'consultar_dpo.resultado.estado' => ['Etiqueta «Estado atual»', 'Estado atual:'],
             'consultar_dpo.resultado.email' => ['Etiqueta «Email»', 'Email:'],

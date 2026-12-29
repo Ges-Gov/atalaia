@@ -8,6 +8,9 @@
  *   - os dias que a Junta indica no backoffice (Contactos › Dias em que a Junta está fechada): feriado municipal, tolerância de
  *     ponto, férias. Guardados em textos_site, chave atendimento.dias_fechados, em JSON:
  *     [{"de":"2027-06-13","ate":"2027-06-13","motivo":"Feriado municipal","anual":true}, …]
+ *     anual: false = só desta vez; true = todos os anos na mesma data; "pascoa" = todos os anos à mesma distância da Páscoa
+ *     (segunda-feira de Páscoa, Quinta-feira da Ascensão, Carnaval).
+ *   O feriado municipal de cada freguesia veio na migração 103 (*_seed, uma por site); a Junta pode mudá-lo ou apagá-lo.
  */
 
 const DIAS_FECHADOS_CHAVE = 'atendimento.dias_fechados';
@@ -60,7 +63,7 @@ function diasFechadosDaJunta(): array
         $st->execute([DIAS_FECHADOS_CHAVE]);
         foreach ((array)json_decode((string)$st->fetchColumn(), true) as $l) {
             if (is_array($l) && dataValida((string)($l['de'] ?? '')) && dataValida((string)($l['ate'] ?? ''))) {
-                $linhas[] = ['de' => $l['de'], 'ate' => $l['ate'], 'motivo' => (string)($l['motivo'] ?? ''), 'anual' => !empty($l['anual'])];
+                $linhas[] = ['de' => $l['de'], 'ate' => $l['ate'], 'motivo' => (string)($l['motivo'] ?? ''), 'anual' => ($l['anual'] ?? false) === 'pascoa' ? 'pascoa' : !empty($l['anual'])];
             }
         }
     } catch (Throwable $e) { /* sem a tabela: só os feriados nacionais */ }
@@ -68,7 +71,7 @@ function diasFechadosDaJunta(): array
 }
 
 /** Campos do backoffice → [linhas certas, erros]. Linhas todas vazias são ignoradas. */
-function diasFechadosDoFormulario(array $de, array $ate, array $motivo, array $anual): array
+function diasFechadosDoFormulario(array $de, array $ate, array $motivo, array $repete): array
 {
     $linhas = []; $erros = [];
     foreach (array_keys($de) as $i) {
@@ -81,7 +84,7 @@ function diasFechadosDoFormulario(array $de, array $ate, array $motivo, array $a
         if (!$da) { $erros[] = "$nome: indique o primeiro dia."; continue; }
         if (!$db || $db < $da) { $erros[] = "$nome: o último dia tem de ser igual ou depois do primeiro."; continue; }
         if ($da->diff($db)->days >= DIAS_FECHADOS_PERIODO) { $erros[] = "$nome: o período não pode passar de dois meses. Confirme as datas."; continue; }
-        $linhas[] = ['de' => $a, 'ate' => $db->format('Y-m-d'), 'motivo' => $m, 'anual' => !empty($anual[$i])];
+        $linhas[] = ['de' => $a, 'ate' => $db->format('Y-m-d'), 'motivo' => $m, 'anual' => ['data' => true, 'pascoa' => 'pascoa'][(string)($repete[$i] ?? '')] ?? false];
     }
     if (count($linhas) > DIAS_FECHADOS_MAXIMO) $erros[] = 'São linhas a mais (o máximo é ' . DIAS_FECHADOS_MAXIMO . '). Apague as que já passaram.';
     usort($linhas, fn($x, $y) => strcmp($x['de'], $y['de']));
@@ -98,11 +101,14 @@ function diasFechadosDoAno(int $ano): array
         $de = new DateTimeImmutable($l['de']);
         $n = $de->diff(new DateTimeImmutable($l['ate']))->days;
         // «todos os anos»: a partir do ano escrito; o ano anterior conta por causa dos períodos que passam o fim do ano
+        $distancia = (int)marcacoesPascoa((int)$de->format('Y'))->diff($de)->format('%r%a');
         $inicios = [$de];
         if ($l['anual']) {
             $inicios = [];
             foreach ([$ano - 1, $ano] as $a) {
-                if ($a >= (int)$de->format('Y') && checkdate((int)$de->format('n'), (int)$de->format('j'), $a)) $inicios[] = $de->setDate($a, (int)$de->format('n'), (int)$de->format('j'));
+                if ($a < (int)$de->format('Y')) continue;
+                if ($l['anual'] === 'pascoa') $inicios[] = marcacoesPascoa($a)->modify(sprintf('%+d days', $distancia));
+                elseif (checkdate((int)$de->format('n'), (int)$de->format('j'), $a)) $inicios[] = $de->setDate($a, (int)$de->format('n'), (int)$de->format('j'));
             }
         }
         foreach ($inicios as $ini) {

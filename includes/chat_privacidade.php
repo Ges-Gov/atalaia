@@ -72,6 +72,10 @@ function chatPedirAnonimizador(string $rota, array $corpo): ?array
  */
 function chatTapar(string $pergunta, string $contexto): ?array
 {
+    // os browsers mandam sempre UTF-8; noutra codificação as expressões com acentos falhavam e a pergunta seguia destapada
+    if (!mb_check_encoding($pergunta, 'UTF-8')) {
+        $pergunta = mb_convert_encoding($pergunta, 'UTF-8', 'Windows-1252');
+    }
     $publicos = chatPublicos($pergunta, $contexto);
     if (!defined('ANON_CHAVE') || ANON_CHAVE === '') {
         return chatTaparLocal($pergunta, $publicos);
@@ -89,8 +93,8 @@ function chatTapar(string $pergunta, string $contexto): ?array
     }];
 }
 
-/** Sem o serviço: por formatos e pela forma dos nomes. Na dúvida tapa. */
-function chatTaparLocal(string $pergunta, array $publicos): array
+/** Sem o serviço: por formatos e pela forma dos nomes. Na dúvida tapa; se uma expressão falhar, null (não enviar). */
+function chatTaparLocal(string $pergunta, array $publicos): ?array
 {
     $publicas = array_map('chatNormalizar', $publicos);
     $tabela = [];
@@ -121,7 +125,8 @@ function chatTaparLocal(string $pergunta, array $publicos): array
     ];
     $texto = $pergunta;
     foreach ($regras as [$re, $tipo]) {
-        $texto = preg_replace_callback($re, static fn($m) => $marca($m[0], $tipo), $texto) ?? $texto;
+        $texto = preg_replace_callback($re, static fn($m) => $marca($m[0], $tipo), $texto);
+        if ($texto === null) return null;
     }
     // duas ou mais palavras seguidas com maiúscula que o site não publica
     $fora = ' o a os as um uma quando onde como qual quais quem quanto quantos porque sou ola bom boa muito e de da do para com em no na ja se que eu ';
@@ -138,7 +143,8 @@ function chatTaparLocal(string $pergunta, array $publicos): array
         // «Câmara Municipal de…», «Segurança Social»: entidades, não pessoas
         if (preg_match('/^(?:Câmara|Junta|Assembleia|Segurança|Centro|Cartão|Autoridade|Loja|Espaço|União|Santa Casa|Serviço|Escola|Instituto|Livro|Guarda|Polícia|Bombeiros|Tribunal|Conservatória|Hospital|Casa|Portal|Balcão|Orçamento|Fundo|Programa|Ministério|Direção|Comissão|Conselho|Associação|Grupo|Clube|Rancho|Igreja|Capela)\b/u', $nome)) return $m[0];
         return strpos(trim($nome), ' ') === false ? $m[0] : $antes . $marca($nome, 'PESSOA');
-    }, $texto) ?? $texto;
+    }, $texto);
+    if ($texto === null) return null;
 
     return ['texto' => $texto, 'repor' => static fn(string $r): string => strtr($r, $tabela)];
 }

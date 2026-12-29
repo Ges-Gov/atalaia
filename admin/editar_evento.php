@@ -49,7 +49,7 @@ function uploadImagemEvento($campo, $imagemAtual = '') {
     move_uploaded_file($_FILES[$campo]['tmp_name'], "../assets/img/" . $imagem);
 
     if (!empty($imagemAtual) && file_exists("../assets/img/" . $imagemAtual)) {
-        @unlink("../assets/img/" . $imagemAtual);
+        apagarImagemNoFim("../assets/img/" . $imagemAtual);
     }
 
     return $imagem;

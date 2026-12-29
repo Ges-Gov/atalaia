@@ -40,7 +40,7 @@ function membrosAdminProcessar(PDO $pdo, array $cfg): string
         $foto = $st->fetchColumn();
         if ($foto) {
             $caminho = __DIR__ . '/../..' . fotoMembroUrl($foto);
-            if (is_file($caminho)) @unlink($caminho);
+            apagarImagemNoFim($caminho);
         }
         $pdo->prepare("DELETE FROM `$tabela` WHERE id = ?")->execute([$id]);
         header("Location: $pagina?ok=eliminado");

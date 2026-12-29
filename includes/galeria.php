@@ -287,6 +287,27 @@ function apagarFicheiroImagemSeNaoUsado(PDO $pdo, string $caminho): bool
 }
 
 /**
+ * Para quando se troca ou apaga uma fotografia no backoffice (29/12/2026): marca o ficheiro para sair do disco no fim do
+ * pedido, com a BD já atualizada, e só se mais nada o usar. Antes cada página apagava logo o ficheiro antigo, e a mesma
+ * fotografia desaparecia da página da freguesia, de uma notícia ou de um álbum (Assunção, Ajuda, Salvador e Santo Ildefonso).
+ */
+function apagarImagemNoFim(string $caminho): void
+{
+    static $lista = null;
+    $real = realpath($caminho);
+    if ($real === false || !is_file($real)) return;
+    if ($lista === null) {
+        $lista = [];
+        register_shutdown_function(function () use (&$lista) {
+            $pdo = $GLOBALS['pdo'] ?? null;
+            if (!$pdo instanceof PDO) return;   // sem BD não se sabe se está em uso: o ficheiro fica
+            foreach (array_keys($lista) as $f) apagarFicheiroImagemSeNaoUsado($pdo, $f);
+        });
+    }
+    $lista[$real] = true;
+}
+
+/**
  * Apaga uma imagem do álbum: a linha sai sempre; o ficheiro só sai do disco se nada mais o usar
  * (17/12/2026 — antes apagava sempre e deixava notícias/eventos/slides sem imagem).
  */
@@ -361,7 +382,7 @@ function guardarImagemSimples(array $ficheiro, string $prefixo, string $atual = 
 
     // Só apaga a antiga depois de a nova estar mesmo gravada.
     if ($atual !== '' && is_file($destinoAbs . basename($atual))) {
-        @unlink($destinoAbs . basename($atual));
+        apagarImagemNoFim($destinoAbs . basename($atual));
     }
 
     return [$novo, ''];

@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'apagar'
     $pdo->prepare("DELETE FROM links_uteis WHERE id = ?")->execute([$id]);
     // só apaga ficheiros carregados pelo admin (os iniciais em links/ ficam)
     if ($logo !== '' && strpos($logo, '/') === false && is_file(__DIR__ . "/../assets/img/" . $logo)) {
-        @unlink(__DIR__ . "/../assets/img/" . $logo);
+        apagarImagemNoFim(__DIR__ . "/../assets/img/" . $logo);
     }
     header("Location: links-uteis.php?ok=apagado");
     exit;

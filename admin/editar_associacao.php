@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/galeria.php";   // apagarImagemNoFim()
 require_once __DIR__ . "/../includes/imagem_upload.php";
 $adminPageTitle = "Editar Associação";
 $adminActive = "associacoes";
@@ -43,7 +44,7 @@ function uploadImagemAssociacao($campo, $imagemAtual = '') {
     move_uploaded_file($_FILES[$campo]['tmp_name'], "../assets/img/" . $nome);
 
     if (!empty($imagemAtual) && file_exists("../assets/img/" . $imagemAtual)) {
-        @unlink("../assets/img/" . $imagemAtual);
+        apagarImagemNoFim("../assets/img/" . $imagemAtual);
     }
 
     return $nome;

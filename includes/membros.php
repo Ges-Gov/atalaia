@@ -103,7 +103,7 @@ function guardarFotoMembro(array $ficheiro, string $fotoAtual = ''): array
     if ($fotoAtual !== '') {
         $antiga = $destinoAbs . basename($fotoAtual);
         if (is_file($antiga)) {
-            @unlink($antiga);
+            apagarImagemNoFim($antiga);
         }
     }
 

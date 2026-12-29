@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/galeria.php";   // apagarImagemNoFim()
 require_once "includes/auth.php";
 require_once "../includes/db.php";
 
@@ -13,7 +14,7 @@ if ($id) {
         $ficheiro = "../assets/img/" . $ponto['imagem'];
 
         if (file_exists($ficheiro)) {
-            unlink($ficheiro);
+            apagarImagemNoFim($ficheiro);
         }
     }
 

@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errosFotos[] = motivoImagemRecusada($_FILES['imagem']) ?: "A imagem principal não foi guardada: não é uma imagem JPG, PNG ou WEBP.";
         } elseif (move_uploaded_file($_FILES['imagem']['tmp_name'], "../assets/img/" . $novoNome)) {
             if (!empty($imagem) && file_exists("../assets/img/" . $imagem)) {
-                @unlink("../assets/img/" . $imagem);
+                apagarImagemNoFim("../assets/img/" . $imagem);
             }
             $imagem = $novoNome;
         } else {

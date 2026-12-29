@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/galeria.php";   // apagarImagemNoFim()
 require_once __DIR__ . "/../includes/imagem_upload.php";
 $adminPageTitle = "Editar Notícia";
 $adminActive = "noticias";
@@ -36,7 +37,7 @@ if (isset($_GET['remover_img'])) {
     $fic = $s->fetchColumn();
     if ($fic) {
         $fp = "../assets/img/" . basename($fic);
-        if (is_file($fp)) @unlink($fp);
+        apagarImagemNoFim($fp);
         $pdo->prepare("DELETE FROM noticias_imagens WHERE id = ?")->execute([$imgId]);
     }
     header("Location: editar_noticia.php?id=" . $id);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../includes/galeria.php";   // apagarImagemNoFim()
 require_once "includes/auth.php";
 require_once "../includes/db.php";
 require_once "../includes/separadores.php";
@@ -15,7 +16,7 @@ if (isset($_GET['remover'])) {
     $stmt->execute([$chave]);
     $img = $stmt->fetchColumn();
     if ($img && is_file($uploadDir . $img)) {
-        @unlink($uploadDir . $img);
+        apagarImagemNoFim($uploadDir . $img);
     }
     $pdo->prepare("UPDATE separadores_fundo SET imagem = NULL WHERE chave = ?")->execute([$chave]);
     header("Location: separadores-fundo.php?ok=1");
@@ -43,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->execute([$chave]);
                 $old = $stmt->fetchColumn();
                 if ($old && is_file($uploadDir . $old)) {
-                    @unlink($uploadDir . $old);
+                    apagarImagemNoFim($uploadDir . $old);
                 }
                 $pdo->prepare("INSERT INTO separadores_fundo (chave, imagem) VALUES (?, ?) ON DUPLICATE KEY UPDATE imagem = VALUES(imagem)")
                     ->execute([$chave, $nome]);

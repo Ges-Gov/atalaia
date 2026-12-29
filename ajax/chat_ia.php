@@ -18,6 +18,7 @@ $configPath = __DIR__ . "/../includes/ia_config.php";
 if (is_file($configPath)) {
     require_once $configPath;
 }
+require_once __DIR__ . "/../includes/chat_privacidade.php";
 
 function respostaBot(string $html): void
 {
@@ -322,7 +323,15 @@ $prompt_sistema = "És o assistente virtual do site da " . ($config['nome_site']
     . "isso não faz sentido para quem não é programador. Sempre que referires uma página do site, "
     . "usa o formato [Nome legível da página](/caminho.php), por exemplo [Contactos](/contactos.php). "
     . "Não respondas a perguntas sem relação com a freguesia ou os seus serviços.\n\n"
+    . chatInstrucaoPrivacidade()
     . $contexto;
+
+/* ---------- Tapar os dados pessoais da pergunta (29/12/2026) ---------- */
+$tapada = chatTapar($pergunta, $contexto);
+if ($tapada === null) {   // o anonimizador não respondeu: a pergunta não segue
+    respostaBot('Não consegui responder de momento. Tente novamente, ou contacte-nos em <a href="/contactos.php" target="_blank" rel="noopener">Contactos</a>.');
+}
+$pergunta = $tapada['texto'];   // daqui para a frente só existe a pergunta tapada
 
 /* ---------- Chamar a API do Google Gemini ---------- */
 // Documentação: https://ai.google.dev/api/generate-content
@@ -355,7 +364,7 @@ $pedirGemini = static function (string $modelo, ?array $pensamento, int $segundo
         ],
         'generationConfig' => $config,
     ], JSON_INVALID_UTF8_SUBSTITUTE);   // texto mal codificado não deita o pedido abaixo
-    $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelo) . ':generateContent?key=' . rawurlencode(IA_API_KEY);
+    $url = (defined('IA_ENDPOINT') ? IA_ENDPOINT : 'https://generativelanguage.googleapis.com') . '/v1beta/models/' . rawurlencode($modelo) . ':generateContent?key=' . rawurlencode(IA_API_KEY);
     $httpClient = curl_init($url);
     curl_setopt_array($httpClient, [
         CURLOPT_RETURNTRANSFER => true,
@@ -413,6 +422,8 @@ $texto = trim(implode('', array_map(
 if ($texto === '') {
     respostaBot('Não consegui responder de momento. Tente novamente, ou contacte-nos em <a href="/contactos.php" target="_blank" rel="noopener">Contactos</a>.');
 }
+
+$texto = $tapada['repor']($texto);   // volta a pôr os dados do visitante onde estavam os marcadores
 
 // O modelo é instruído a referir páginas do site como [Nome](/caminho.php).
 // Depois de escapar tudo (segurança), convertemos só esse padrão em <a> real —

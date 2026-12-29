@@ -1293,7 +1293,7 @@ return [
             'politica_privacidade.ponto5_1.p1_texto2' => ['1.º parágrafo — continuação', '(ícone de conversa, geralmente'],
             'politica_privacidade.ponto5_1.p1_texto3' => ['1.º parágrafo — texto principal', 'no canto do ecrã) que responde a perguntas sobre a freguesia com base na informação já publicada no site (FAQ, notícias, eventos, documentos, contactos e outras páginas públicas). A sua utilização é', 'texto'],
             'politica_privacidade.ponto5_1.p1_destaque2' => ['1.º parágrafo — final a negrito', 'inteiramente opcional'],
-            'politica_privacidade.ponto5_1.p2_texto1' => ['2.º parágrafo — início', 'Quando escreve uma pergunta, o texto é enviado a um serviço de inteligência artificial de terceiro', 'texto'],
+            'politica_privacidade.ponto5_1.p2_texto1' => ['2.º parágrafo — início', 'Quando escreve uma pergunta, os dados pessoais que o sistema reconhece (nomes, contactos, moradas, números de documentos) são tapados no servidor do site e só depois o texto é enviado a um serviço de inteligência artificial de terceiro', 'texto'],
             'politica_privacidade.ponto5_1.p2_servico' => ['2.º parágrafo — nome do serviço', 'Google Gemini'],
             'politica_privacidade.ponto5_1.p2_texto2' => ['2.º parágrafo — continuação', ', operado pela Google Ireland Limited / Google LLC), para gerar a'],
             'politica_privacidade.ponto5_1.p2_texto3' => ['2.º parágrafo — continuação (2)', 'resposta. Isto constitui uma'],

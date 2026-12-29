@@ -489,7 +489,8 @@ if (is_file($iaConfigPath)) {
     </div>
     <div class="chat-ia-consent" id="chatIaConsent">
         <p>As perguntas que escrever são enviadas à Google (serviço Gemini) para gerar a resposta —
-        não guardamos o conteúdo das perguntas. Não escreva dados pessoais, sensíveis ou de terceiros.
+        não guardamos o conteúdo das perguntas. Os dados pessoais que o sistema reconhece são tapados antes do envio,
+        mas pode falhar algum: evite escrever dados pessoais, sensíveis ou de terceiros.
         Saiba mais na <a href="/politica-privacidade.php" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         <div class="chat-ia-consent-actions">
             <button type="button" id="chatIaConsentClose">Fechar</button>

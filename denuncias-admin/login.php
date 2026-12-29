@@ -1,5 +1,8 @@
 <?php
+require_once __DIR__ . "/../includes/protecao_sessao.php";
+cookieDeSessao();
 if (session_status() === PHP_SESSION_NONE) session_start();
+cabecalhosDeSessao();
 require_once __DIR__ . "/../includes/db.php";
 require_once __DIR__ . "/../includes/seguranca.php";   // limite de tentativas e nova sessão no login (09/12/2026)
 if (!empty($_SESSION['denuncias_user_id'])) { header("Location: index.php"); exit; }

@@ -4,6 +4,9 @@
  * Licença GG-ATALAIA-005E52FF — uso exclusivo de: Freguesias de Atalaia e Alto Estanqueiro-Jardia, concelho do Montijo.
  * Proibida a cópia, modificação, redistribuição ou venda sem autorização escrita da GesGov.
  */
+require_once __DIR__ . '/../../includes/protecao_sessao.php';   // 29/12/2026: só alterações começadas no próprio site
+protegerSessao();   // antes da sessão: um pedido recusado não a pode trocar por outra
+cookieDeSessao();
 session_start();
 
 if (!isset($_SESSION['admin'])) {

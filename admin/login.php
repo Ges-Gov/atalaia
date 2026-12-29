@@ -1,5 +1,8 @@
 <?php
+require_once __DIR__ . "/../includes/protecao_sessao.php";
+cookieDeSessao();
 session_start();
+cabecalhosDeSessao();
 require_once "../includes/db.php";
 require_once "../includes/tema.php";
 require_once "../includes/config.php";
@@ -15,7 +18,7 @@ try {
 $redirect = (string)($_GET['redirect'] ?? ($_POST['redirect'] ?? ''));
 // 20/11/2026: só endereços deste site (antes ?redirect=https://outro-site levava para fora depois de entrar)
 if ($redirect !== '' && (!preg_match('~^/?[A-Za-z0-9_./-]*\.php(\?[^\s#]*)?(#[^\s]*)?$~', $redirect)
-        || strpos($redirect, '//') !== false || strpos($redirect, '..') !== false)) {
+        || strpos($redirect, '//') !== false || strpos($redirect, '..') !== false || enderecoAlteraDados($redirect))) {
     $redirect = '';
 }
 

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . "/includes/seguranca.php";   // nomes aleatórios, limites (09/12/2026)
 if (session_status() === PHP_SESSION_NONE) {
+    require_once __DIR__ . '/includes/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
     session_start();
 }
 ?>
@@ -762,7 +763,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const assuntosPorCategoria = <?= json_encode($assuntosPorCategoria, JSON_UNESCAPED_UNICODE) ?>;
+    const assuntosPorCategoria = <?= json_encode($assuntosPorCategoria, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
     const selectCategoria = document.getElementById('categoriaOcorrencia');
     const selectSubcategoria = document.getElementById('subcategoriaOcorrencia');
 

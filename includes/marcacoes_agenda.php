@@ -7,7 +7,7 @@
  *   - os dias e as horas vêm do «Horário de atendimento» que a Junta publica (backoffice › Contactos;
  *     configuracoes_site.horario, lido por horarioJunta() em includes/hoje.php), de meia em meia hora até
  *     meia hora antes de fechar. Sem horário que o site perceba, ficam as horas antigas, de segunda a sexta;
- *   - os feriados nacionais ficam fechados;
+ *   - os feriados nacionais e os dias fechados que a Junta indica em Contactos (includes/dias_fechados.php) não se podem escolher;
  *   - os assuntos são uma lista que a Junta muda em Junta Virtual › Marcações e requisições
  *     (textos_site, chave marcacoes.assuntos_lista, um por linha; vazio = a lista original).
  * As requisições de espaços e equipamento não seguem estas regras (podem ser ao fim de semana).
@@ -48,33 +48,6 @@ function marcacoesHoras(): array
     return array_values(array_unique($horas));
 }
 
-/** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher; não precisa da extensão calendar do PHP). */
-function marcacoesPascoa(int $ano): DateTimeImmutable
-{
-    $a = $ano % 19; $b = intdiv($ano, 100); $c = $ano % 100; $d = intdiv($b, 4); $e = $b % 4;
-    $f = intdiv($b + 8, 25); $g = intdiv($b - $f + 1, 3); $h = (19 * $a + $b - $d - $g + 15) % 30;
-    $i = intdiv($c, 4); $k = $c % 4; $l = (32 + 2 * $e + 2 * $i - $h - $k) % 7; $m = intdiv($a + 11 * $h + 22 * $l, 451);
-    $mes = intdiv($h + $l - 7 * $m + 114, 31); $dia = (($h + $l - 7 * $m + 114) % 31) + 1;
-    return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $ano, $mes, $dia));
-}
-
-/** Feriados nacionais obrigatórios (Código do Trabalho, art. 234.º): ['2026-12-25' => 'Natal', …] */
-function feriadosNacionais(int $ano): array
-{
-    $p = marcacoesPascoa($ano);
-    $f = [
-        "$ano-01-01" => 'Ano Novo', "$ano-04-25" => 'Dia da Liberdade', "$ano-05-01" => 'Dia do Trabalhador',
-        "$ano-06-10" => 'Dia de Portugal', "$ano-08-15" => 'Assunção de Nossa Senhora', "$ano-10-05" => 'Implantação da República',
-        "$ano-11-01" => 'Dia de Todos os Santos', "$ano-12-01" => 'Restauração da Independência',
-        "$ano-12-08" => 'Imaculada Conceição', "$ano-12-25" => 'Natal',
-        $p->modify('-2 days')->format('Y-m-d') => 'Sexta-feira Santa',
-        $p->format('Y-m-d') => 'Páscoa',
-        $p->modify('+60 days')->format('Y-m-d') => 'Corpo de Deus',
-    ];
-    ksort($f);
-    return $f;
-}
-
 /** «de segunda a sexta-feira» / «de segunda-feira a sábado» / «todos os dias» / «à segunda, à quarta…» */
 function marcacoesDiasTexto(?array $dias = null): string
 {
@@ -96,13 +69,20 @@ function marcacoesHorasTexto(): string
     return count($partes) > 1 ? implode(', ', array_slice($partes, 0, -1)) . ' e ' . end($partes) : (string)($partes[0] ?? '');
 }
 
+/** «O dia 01/01 é feriado (Ano Novo). Escolha outro dia.» / «A Junta está fechada no dia 31/12 (Tolerância de ponto). …» */
+function marcacoesFraseFechado(string $data, array $f): string
+{
+    $dia = substr($data, 8, 2) . '/' . substr($data, 5, 2);
+    $motivo = $f['motivo'] !== '' ? ' (' . $f['motivo'] . ')' : '';
+    return ($f['feriado'] ? "O dia $dia é feriado$motivo" : "A Junta está fechada no dia $dia$motivo") . '. Escolha outro dia.';
+}
+
 /** '' se a Junta atende nesse dia; senão a frase que diz o que fazer. $data = 'AAAA-MM-DD'. */
 function marcacoesDiaFechado(string $data): string
 {
     $d = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
     if (!$d) return 'Escolha o dia no calendário.';
-    $feriados = feriadosNacionais((int)$d->format('Y'));
-    if (isset($feriados[$data])) return 'O dia ' . $d->format('d/m') . ' é feriado (' . $feriados[$data] . '). Escolha outro dia.';
+    if ($f = diaFechado($d)) return marcacoesFraseFechado($data, $f);
     if (!in_array((int)$d->format('N'), marcacoesHorario()['dias'], true)) {
         $nomes = [1 => 'à segunda-feira', 'à terça-feira', 'à quarta-feira', 'à quinta-feira', 'à sexta-feira', 'ao sábado', 'ao domingo'];
         return 'A Junta não tem atendimento ' . $nomes[(int)$d->format('N')] . '. Escolha um dia ' . marcacoesDiasTexto() . '.';
@@ -138,15 +118,16 @@ function marcacoesAssuntosDoTexto(string $texto): array
     return array_slice($lista, 0, 40);
 }
 
-/** Dados para o JavaScript do formulário: dias abertos, feriados deste ano e do próximo, hoje e a hora atual. */
+/** Dados para o JavaScript do formulário: dias abertos, a frase de cada dia fechado deste ano e do próximo, hoje e a hora atual. */
 function marcacoesDadosJs(): array
 {
     $agora = new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon'));
     $ano = (int)$agora->format('Y');
+    $fechados = diasFechadosDoAno($ano) + diasFechadosDoAno($ano + 1);
     return [
         'dias' => marcacoesHorario()['dias'],
         'diasTexto' => marcacoesDiasTexto(),
-        'feriados' => feriadosNacionais($ano) + feriadosNacionais($ano + 1),
+        'fechados' => (object)array_combine(array_keys($fechados), array_map('marcacoesFraseFechado', array_keys($fechados), $fechados)),
         'hoje' => $agora->format('Y-m-d'),
         'agora' => $agora->format('H:i'),
     ];

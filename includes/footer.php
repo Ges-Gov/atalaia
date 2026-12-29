@@ -216,7 +216,7 @@ if (isset($pdo)) {
                 <a href="/livro-reclamacoes.php">Livro de Reclamações</a>
             </nav>
             <div class="rodape__creditos">
-                <span><?= htmlspecialchars(siteConfig('footer', '© ' . date('Y') . ' ' . siteConfig('nome_site', 'Junta de Freguesia'))) ?></span>
+                <span><?php /* o ano muda sozinho mesmo quando está escrito no texto guardado; «© 2020-2026» fica como está (29/12/2026) */ ?><?= htmlspecialchars(preg_replace('/^(\s*©\s*)20\d\d(?!\s*[-–—\/\d])/u', '${1}' . date('Y'), siteConfig('footer', '© ' . date('Y') . ' ' . siteConfig('nome_site', 'Junta de Freguesia')))) ?></span>
                 <span class="rodape__powered">Powered by <a class="rodape__gesgov" href="https://www.gesgov.pt" target="_blank" rel="noopener" aria-label="GesGov — Soluções Integradas para Autarquias" title="GesGov — Soluções Integradas para Autarquias"><span class="rodape__gesgov-logo" aria-hidden="true"></span></a></span>
                 <a class="rodape__reservada" href="/admin/login.php"><i class="bi bi-lock-fill" aria-hidden="true"></i> Área reservada</a>
             </div>

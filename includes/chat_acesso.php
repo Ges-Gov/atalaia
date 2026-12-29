@@ -9,6 +9,7 @@
  * Baseado em includes/chat_acesso.php do modelo novo, adaptado ao login atual (sem 2FA).
  */
 if (session_status() === PHP_SESSION_NONE) {
+    require_once __DIR__ . '/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
     session_start();
 }
 require_once __DIR__ . '/db.php';

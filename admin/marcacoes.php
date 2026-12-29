@@ -207,7 +207,7 @@ function labelEstadoMarcacao($estado) {
         <div>
             <h4>Dias e horas</h4>
             <?php if ($horarioMarc['publicado']): ?>
-                <p>Vêm do <a href="contactos.php#horario-junta">horário de atendimento</a>: <?= htmlspecialchars(marcacoesDiasTexto() . ', ' . marcacoesHorasTexto()) ?>. Os feriados nacionais ficam fechados. Para mudar as horas, mude o horário de atendimento.</p>
+                <p>Vêm do <a href="contactos.php#horario-junta">horário de atendimento</a>: <?= htmlspecialchars(marcacoesDiasTexto() . ', ' . marcacoesHorasTexto()) ?>. Os feriados nacionais ficam fechados, tal como os <a href="contactos.php#dias-fechados">dias que indicar em Contactos</a>. Para mudar as horas, mude o horário de atendimento.</p>
             <?php else: ?>
                 <p class="agenda-config-aviso">O site não percebe as horas do <a href="contactos.php#horario-junta">horário de atendimento</a>, por isso oferece as horas abaixo, de segunda a sexta-feira. Preencha lá as horas de abertura e de fecho.</p>
             <?php endif; ?>

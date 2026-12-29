@@ -980,10 +980,10 @@ $heroImagem = !empty($pontos[0]['imagem'])
 </div>
 
 <script>
-const pontos = <?= json_encode($pontos, JSON_UNESCAPED_UNICODE) ?>;
-const economia = <?= json_encode($economia, JSON_UNESCAPED_UNICODE) ?>;
-const assoc = <?= json_encode($assoc, JSON_UNESCAPED_UNICODE) ?>;
-const eventosMapa = <?= json_encode($eventosMapa, JSON_UNESCAPED_UNICODE) ?>;
+const pontos = <?= json_encode($pontos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+const economia = <?= json_encode($economia, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+const assoc = <?= json_encode($assoc, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+const eventosMapa = <?= json_encode($eventosMapa, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 </script>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>

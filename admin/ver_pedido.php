@@ -1170,8 +1170,8 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     /* Subcategorias conforme a categoria */
-    const assuntosPorCategoria = <?= json_encode($assuntosPorCategoria, JSON_UNESCAPED_UNICODE) ?>;
-    const subcategoriaAtual = <?= json_encode($pedido['subcategoria'] ?? '', JSON_UNESCAPED_UNICODE) ?>;
+    const assuntosPorCategoria = <?= json_encode($assuntosPorCategoria, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+    const subcategoriaAtual = <?= json_encode($pedido['subcategoria'] ?? '', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
     const selCat = document.getElementById('categoriaOcorrenciaEdit');
     const selSub = document.getElementById('subcategoriaOcorrenciaEdit');
     function opcao(v, t) { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }

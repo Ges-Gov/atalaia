@@ -25,7 +25,7 @@ $dataNascimento = trim($_POST['data_nascimento'] ?? '');
 // Em falta: volta ao formulário com o erro junto a cada campo e o que já tinha escrito (antes era uma página em
 // branco com «Dados obrigatórios em falta.» — checklist «Transação» da AMA, 18/11/2026)
 if (!$nome || !$morada) {
-    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+    if (session_status() !== PHP_SESSION_ACTIVE) { require_once __DIR__ . '/includes/protecao_sessao.php'; cookieDeSessao(); session_start(); }   // 29/12/2026
     $_SESSION['atestado_erros'] = array_filter([
         'nome' => $nome ? null : 'Indique o nome completo do requerente.',
         'morada' => $morada ? null : 'Indique a morada completa (rua, número e localidade).',

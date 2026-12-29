@@ -445,12 +445,16 @@ a.ct-rapido:hover{transform:translateY(-4px);box-shadow:var(--sombra-cartao-hove
                         // até 15/10/2026 as horas estavam escritas aqui no código e não acompanhavam o horário do admin
                         require_once __DIR__ . '/includes/hoje.php';
                         $horarioCt = horarioJunta();
-                        $abertoAgora = $horarioCt ? estadoAtendimento($horarioCt)['aberto'] : false;
+                        $estadoCt = $horarioCt ? estadoAtendimento($horarioCt) : null;
+                        $abertoAgora = $estadoCt['aberto'] ?? false;
+                        // os dias úteis sem atendimento nas próximas duas semanas (feriados e dias que a Junta indicou), 29/12/2026
+                        $fechadosCt = array_filter(diasFechadosProximos(14), fn($d) => in_array((int)date('N', strtotime($d)), $horarioCt['dias'] ?? [1, 2, 3, 4, 5], true), ARRAY_FILTER_USE_KEY);
                         ?>
                         <h3><i class="bi bi-building" aria-hidden="true"></i> <?= htmlspecialchars($configContactos['bloco_titulo']) ?></h3>
-                        <span class="ct-aberto <?= $abertoAgora ? 'ct-aberto--sim' : 'ct-aberto--nao' ?>"><?= $abertoAgora ? 'Aberto agora' : 'Fechado neste momento' ?></span>
+                        <span class="ct-aberto <?= $abertoAgora ? 'ct-aberto--sim' : 'ct-aberto--nao' ?>"><?= $abertoAgora ? 'Aberto agora' : (($estadoCt['titulo'] ?? 'Fechado') === 'Fechado' ? 'Fechado neste momento' : htmlspecialchars($estadoCt['titulo'])) ?></span>
                         <ul class="ct-horario-lista">
                             <li><i class="bi bi-clock" aria-hidden="true"></i> <span><?= txt($configContactos['horario_texto']) ?></span></li>
+                            <?php if ($fechadosCt): ?><li><i class="bi bi-calendar-x" aria-hidden="true"></i> <span>Sem atendimento: <?= htmlspecialchars(diasFechadosTexto($fechadosCt)) ?></span></li><?php endif; ?>
                             <?php if (siteConfig('morada', '')): ?><li><i class="bi bi-geo-alt" aria-hidden="true"></i> <span><?= htmlspecialchars(siteConfig('morada')) ?></span></li><?php endif; ?>
                         </ul>
                     </div>

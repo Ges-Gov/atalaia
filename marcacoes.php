@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . "/includes/seguranca.php";   // robôs (17/12/2026)
 if (session_status() === PHP_SESSION_NONE) {
+    require_once __DIR__ . '/includes/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
     session_start();
 }
 ?>
@@ -937,7 +938,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         var msg = '', v = data.value;
                         if (atendimento && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
                             var d = new Date(v + 'T12:00:00'), dia = d.getDay() || 7;
-                            if (agenda.feriados[v]) msg = 'O dia ' + v.slice(8, 10) + '/' + v.slice(5, 7) + ' é feriado (' + agenda.feriados[v] + '). Escolha outro dia.';
+                            if (agenda.fechados[v]) msg = agenda.fechados[v];
                             else if (agenda.dias.indexOf(dia) === -1) msg = 'A Junta não tem atendimento ' + nomesDia[d.getDay()] + '. Escolha um dia ' + agenda.diasTexto + '.';
                         }
                         data.setCustomValidity(msg);

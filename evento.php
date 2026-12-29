@@ -477,10 +477,10 @@ $emailShareEvento = 'mailto:?subject=' . rawurlencode($tituloPartilhaEvento) . '
 </section>
 
 <script>
-var todasImagensEvento = <?= json_encode($todasImagensEvento, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+var todasImagensEvento = <?= json_encode($todasImagensEvento, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;
 
 function copiarLinkEvento() {
-    var link = <?= json_encode($urlAtualEvento, JSON_UNESCAPED_UNICODE) ?>;
+    var link = <?= json_encode($urlAtualEvento, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
     var toast = document.getElementById('shareToastEvento');
     if (navigator.clipboard) {
         navigator.clipboard.writeText(link).then(function() {

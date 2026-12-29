@@ -19,7 +19,10 @@
  */
 require_once __DIR__ . '/tema.php';
 require_once __DIR__ . '/calendario.php';
+require_once __DIR__ . '/dias_fechados.php';
 if (is_file(__DIR__ . '/utilidades.php')) require_once __DIR__ . '/utilidades.php';
+
+const ATENDIMENTO_PROCURA = 70;   // até quantos dias à frente se procura o próximo dia aberto
 
 if (!function_exists('farmaciaDeServico')) {
     /** Turno em curso (tabela farmacias_servico, do modelo novo); null sem tabela ou sem turno. */
@@ -84,28 +87,36 @@ function horarioJunta(?string $texto = null): ?array
 
 function horaTexto(int $min): string { return sprintf('%02dh%02d', intdiv($min, 60), $min % 60); }
 
-/** Estado do atendimento num instante: ['aberto' => bool, 'titulo' => 'Aberto agora', 'detalhe' => 'fecha às 12h00'] */
+/**
+ * Estado do atendimento num instante: ['aberto' => bool, 'titulo' => 'Aberto agora', 'detalhe' => 'fecha às 12h00']
+ * 29/12/2026: conta com os feriados e com os dias fechados da Junta (includes/dias_fechados.php).
+ */
 function estadoAtendimento(array $h, ?DateTimeInterface $agora = null): array
 {
-    $agora = $agora ?? new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon'));
+    $agora = DateTimeImmutable::createFromInterface($agora ?? new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon')));
     $dia = (int)$agora->format('N');
     $min = (int)$agora->format('G') * 60 + (int)$agora->format('i');
+    $titulo = 'Fechado';
     if (in_array($dia, $h['dias'], true)) {
-        foreach ($h['intervalos'] as [$a, $b]) {
-            if ($min >= $a && $min < $b) return ['aberto' => true, 'titulo' => 'Aberto agora', 'detalhe' => 'fecha às ' . horaTexto($b)];
-        }
-        foreach ($h['intervalos'] as [$a, $b]) {
-            if ($min < $a) return ['aberto' => false, 'titulo' => 'Fechado', 'detalhe' => 'abre às ' . horaTexto($a)];
+        if ($f = diaFechado($agora)) {
+            $titulo = $f['feriado'] ? 'Fechado (feriado)' : 'Fechado hoje';
+        } else {
+            foreach ($h['intervalos'] as [$a, $b]) {
+                if ($min >= $a && $min < $b) return ['aberto' => true, 'titulo' => 'Aberto agora', 'detalhe' => 'fecha às ' . horaTexto($b)];
+            }
+            foreach ($h['intervalos'] as [$a, $b]) {
+                if ($min < $a) return ['aberto' => false, 'titulo' => 'Fechado', 'detalhe' => 'abre às ' . horaTexto($a)];
+            }
         }
     }
     $nomes = [1 => 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
-    for ($i = 1; $i <= 7; $i++) {
-        $d = ($dia - 1 + $i) % 7 + 1;
-        if (in_array($d, $h['dias'], true)) {
-            return ['aberto' => false, 'titulo' => 'Fechado', 'detalhe' => 'abre ' . ($i === 1 ? 'amanhã' : $nomes[$d]) . ' às ' . horaTexto($h['intervalos'][0][0])];
-        }
+    for ($i = 1; $i <= ATENDIMENTO_PROCURA; $i++) {
+        $d = $agora->modify("+$i days");
+        if (!in_array((int)$d->format('N'), $h['dias'], true) || diaFechado($d)) continue;
+        $quando = $i === 1 ? 'amanhã' : ($i < 7 ? $nomes[(int)$d->format('N')] : 'a ' . $d->format('d/m'));
+        return ['aberto' => false, 'titulo' => $titulo, 'detalhe' => 'abre ' . $quando . ' às ' . horaTexto($h['intervalos'][0][0])];
     }
-    return ['aberto' => false, 'titulo' => 'Fechado', 'detalhe' => ''];
+    return ['aberto' => false, 'titulo' => $titulo, 'detalhe' => ''];
 }
 
 /** Data por extenso: «quarta-feira, 15 de outubro» */
@@ -198,7 +209,9 @@ function blocoHoje(PDO $pdo): void
             </div>
 
             <?php if ($d['atendimento']): $at = $d['atendimento']; ?>
-            <a class="hoje__item hoje__item--junta" href="/contactos.php" data-horario='<?= $h(json_encode($d['horario'])) ?>'>
+            <a class="hoje__item hoje__item--junta" href="/contactos.php" data-horario='<?= $h(json_encode($d['horario'] + [
+                'fechados' => (object)array_map(fn($f) => $f['feriado'] ? 1 : 0, diasFechadosProximos(ATENDIMENTO_PROCURA + 2, $d['agora'])),
+                'procura' => ATENDIMENTO_PROCURA])) ?>'>
                 <span class="hoje__ico" aria-hidden="true"><i class="bi bi-building"></i></span>
                 <span class="hoje__txt">
                     <small>Atendimento</small>
@@ -257,13 +270,23 @@ function blocoHoje(PDO $pdo): void
         var hh = function (m) { return String(Math.floor(m / 60)).padStart(2, '0') + 'h' + String(m % 60).padStart(2, '0'); };
         var tel = (j.querySelector('[data-h-detalhe]').textContent.split(' · ')[1] || '');
         var atualizar = function () {
-            var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+            var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
             var dia = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[p.weekday], min = +p.hour * 60 + +p.minute, r = null;
+            // as contas dos dias fazem-se em UTC, ao meio-dia, para a mudança da hora não saltar nem repetir um dia
+            var base = Date.UTC(+p.year, +p.month - 1, +p.day, 12), titulo = 'Fechado';
+            var iso = function (k) { return new Date(base + k * 864e5).toISOString().slice(0, 10); };
             if (H.dias.indexOf(dia) >= 0) {
-                H.intervalos.forEach(function (i) { if (!r && min >= i[0] && min < i[1]) r = [true, 'Aberto agora', 'fecha às ' + hh(i[1])]; });
-                H.intervalos.forEach(function (i) { if (!r && min < i[0]) r = [false, 'Fechado', 'abre às ' + hh(i[0])]; });
+                if (iso(0) in H.fechados) titulo = H.fechados[iso(0)] ? 'Fechado (feriado)' : 'Fechado hoje';
+                else {
+                    H.intervalos.forEach(function (i) { if (!r && min >= i[0] && min < i[1]) r = [true, 'Aberto agora', 'fecha às ' + hh(i[1])]; });
+                    H.intervalos.forEach(function (i) { if (!r && min < i[0]) r = [false, 'Fechado', 'abre às ' + hh(i[0])]; });
+                }
             }
-            for (var k = 1; !r && k <= 7; k++) { var d = (dia - 1 + k) % 7 + 1; if (H.dias.indexOf(d) >= 0) r = [false, 'Fechado', 'abre ' + (k === 1 ? 'amanhã' : nomes[d]) + ' às ' + hh(H.intervalos[0][0])]; }
+            for (var k = 1; !r && k <= H.procura; k++) {
+                var d = (dia - 1 + k) % 7 + 1, dt = iso(k);
+                if (H.dias.indexOf(d) < 0 || dt in H.fechados) continue;
+                r = [false, titulo, 'abre ' + (k === 1 ? 'amanhã' : k < 7 ? nomes[d] : 'a ' + dt.slice(8) + '/' + dt.slice(5, 7)) + ' às ' + hh(H.intervalos[0][0])];
+            }
             if (!r) return;
             var t = j.querySelector('[data-h-titulo]'); t.textContent = r[1]; t.classList.toggle('hoje__estado--aberto', r[0]);
             j.querySelector('[data-h-detalhe]').textContent = r[2] + (tel ? ' · ' + tel : '');

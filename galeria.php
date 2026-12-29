@@ -286,7 +286,7 @@ a.galeria-publica-item .galeria-publica-legenda{opacity:1;transform:none;font-si
 </section>
 
 <script>
-var todasImagens = <?= json_encode($todasImagens, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+var todasImagens = <?= json_encode($todasImagens, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;
 
 </script>
 

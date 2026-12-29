@@ -9,6 +9,7 @@
  * decidir mesmo configurar uma chave.
  */
 
+require_once __DIR__ . '/../includes/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
 session_start();
 require_once __DIR__ . "/../includes/db.php";
 
@@ -154,6 +155,17 @@ $pontosList = $pdo->query("
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 $contexto = "Identidade: " . ($config['nome_site'] ?? 'Junta de Freguesia') . ", concelho de " . ($config['municipio'] ?? '') . ".\n";
+// 29/12/2026: o assistente não sabia que dia era nem que há feriados («a Junta está aberta hoje?»)
+require_once __DIR__ . "/../includes/hoje.php";
+$agoraChat = new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon'));
+$contexto .= "Agora: " . dataPorExtenso($agoraChat) . " de " . $agoraChat->format('Y, H\\hi') . ".";
+if ($horarioChat = horarioJunta((string)($config['horario'] ?? ''))) {
+    $estadoChat = estadoAtendimento($horarioChat, $agoraChat);
+    $contexto .= " Atendimento da Junta neste momento: " . $estadoChat['titulo'] . ($estadoChat['detalhe'] !== '' ? ', ' . $estadoChat['detalhe'] : '') . ".";
+}
+$fechadosChat = diasFechadosProximos(60, $agoraChat);
+if ($fechadosChat) $contexto .= " Dias sem atendimento nos próximos dois meses, além dos dias da semana fora do horário: " . diasFechadosTexto($fechadosChat) . ".";
+$contexto .= "\n";
 $contexto .= "Contacto geral: email " . ($config['email'] ?? '') . ", telefone " . ($config['telefone'] ?? '') . ", morada " . ($config['morada'] ?? '') . ", horário " . ($config['horario'] ?? '') . ".\n\n";
 
 // Páginas fixas do site — sempre presentes, iguais em todas as Juntas.

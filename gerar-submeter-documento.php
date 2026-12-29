@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/includes/seguranca.php";   // nomes aleatórios, limites (09/12/2026)
+require_once __DIR__ . '/includes/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
 session_start();
 
 require_once "includes/mail_helper.php";

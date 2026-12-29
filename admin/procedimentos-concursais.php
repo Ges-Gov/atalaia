@@ -368,8 +368,8 @@ require_once "includes/header.php";
 </div>
 
 <script>
-const cpCategoriasPorCarreira = <?= json_encode($categoriasPorCarreira, JSON_UNESCAPED_UNICODE) ?>;
-const cpCategoriaAtual = <?= json_encode($editar['categoria'] ?? '', JSON_UNESCAPED_UNICODE) ?>;
+const cpCategoriasPorCarreira = <?= json_encode($categoriasPorCarreira, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+const cpCategoriaAtual = <?= json_encode($editar['categoria'] ?? '', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 
 function cpAtualizarCategorias() {
     const carreira = document.getElementById('cp-carreira').value;

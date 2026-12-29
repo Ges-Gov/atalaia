@@ -6,6 +6,7 @@ require_once __DIR__ . "/includes/seguranca.php";   // limites por IP (09/12/202
 require_once "includes/db.php";
 require_once __DIR__ . "/includes/validacao.php";
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    require_once __DIR__ . '/includes/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
     session_start();
 }
 

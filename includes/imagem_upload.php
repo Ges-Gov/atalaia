@@ -61,6 +61,7 @@ function avisarImagemRecusada(array $file): void
         return;
     }
     if (session_status() !== PHP_SESSION_ACTIVE) {
+        require_once __DIR__ . '/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
         @session_start();
     }
     $_SESSION['aviso_admin_erro'] = trim(($_SESSION['aviso_admin_erro'] ?? '') . ' ' . $motivo);

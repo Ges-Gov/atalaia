@@ -281,7 +281,7 @@ document.getElementById('btnGuardarDefinicoes').closest('form').addEventListener
 
 document.getElementById('btnPreencherAuto').addEventListener('click', function () {
     if (confirm('Substitui o texto atual pela composição automática de agora. Continuar?')) {
-        quill.clipboard.dangerouslyPasteHTML(<?= json_encode($previewConteudo, JSON_UNESCAPED_UNICODE) ?>);
+        quill.clipboard.dangerouslyPasteHTML(<?= json_encode($previewConteudo, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>);
     }
 });
 

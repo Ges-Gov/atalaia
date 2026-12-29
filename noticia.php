@@ -341,16 +341,16 @@ $coverOffset = !empty($noticia['imagem']) ? 1 : 0;
 </section>
 
 <script>
-var todasImagens = <?= json_encode($todasImagens, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+var todasImagens = <?= json_encode($todasImagens, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?>;
 
 function copiarLinkNoticia() {
-    const link = <?= json_encode($urlAtual, JSON_UNESCAPED_UNICODE) ?>;
+    const link = <?= json_encode($urlAtual, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
     const toast = document.getElementById('shareToast');
 
     if (navigator.share && window.innerWidth <= 900) {
         navigator.share({
-            title: <?= json_encode($tituloPartilha, JSON_UNESCAPED_UNICODE) ?>,
-            text: <?= json_encode($textoPartilha, JSON_UNESCAPED_UNICODE) ?>,
+            title: <?= json_encode($tituloPartilha, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,
+            text: <?= json_encode($textoPartilha, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,
             url: link
         }).catch(function(){});
         return;

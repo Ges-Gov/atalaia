@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 
 <script>
-const assuntosPorCategoria = <?= json_encode($assuntosPorCategoria, JSON_UNESCAPED_UNICODE) ?>;
+const assuntosPorCategoria = <?= json_encode($assuntosPorCategoria, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 
 document.addEventListener("DOMContentLoaded", function () {
     const selectCategoria = document.getElementById('categoriaOcorrencia');

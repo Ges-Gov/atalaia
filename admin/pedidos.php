@@ -597,7 +597,7 @@ function confirmarEliminarOcorrencia(f) {
     </div>
 </section>
 
-<script>const adminOcorrencias = <?= json_encode($pedidosMapa, JSON_UNESCAPED_UNICODE) ?>;</script>
+<script>const adminOcorrencias = <?= json_encode($pedidosMapa, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>

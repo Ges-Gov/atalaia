@@ -17,8 +17,35 @@ function getContactosConfig($pdo) {
     return $config;
 }
 
+// dias em que a Junta está fechada (29/12/2026): feriado municipal, tolerância de ponto, férias — includes/dias_fechados.php
+require_once __DIR__ . '/../includes/dias_fechados.php';
+$errosFechados = [];
+$linhasFechados = null;   // o que foi escrito, quando há um erro
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acao = $_POST['acao'] ?? '';
+
+    if ($acao === 'dias_fechados') {
+        $campo = fn(string $k): array => is_array($_POST[$k] ?? null) ? $_POST[$k] : [];
+        [$certas, $errosFechados] = diasFechadosDoFormulario($campo('fe_de'), $campo('fe_ate'), $campo('fe_motivo'), $campo('fe_anual'));
+        if ($errosFechados) {
+            $linhasFechados = [];
+            foreach (array_keys($campo('fe_de')) as $i) {
+                $l = ['de' => (string)$campo('fe_de')[$i], 'ate' => (string)($campo('fe_ate')[$i] ?? ''), 'motivo' => (string)($campo('fe_motivo')[$i] ?? ''), 'anual' => !empty($campo('fe_anual')[$i])];
+                if ($l['de'] . $l['ate'] . $l['motivo'] !== '') $linhasFechados[] = $l;
+            }
+        } else {
+            if ($certas) {
+                $pdo->prepare("INSERT INTO textos_site (chave, valor, atualizado_por) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor), atualizado_por = VALUES(atualizado_por)")
+                    ->execute([DIAS_FECHADOS_CHAVE, json_encode($certas, JSON_UNESCAPED_UNICODE), $_SESSION['admin_id'] ?? null]);
+            } else {
+                $pdo->prepare("DELETE FROM textos_site WHERE chave = ?")->execute([DIAS_FECHADOS_CHAVE]);
+            }
+            $_SESSION['aviso_admin'] = 'Dias fechados guardados. O site já conta com eles.';
+            header('Location: contactos.php#dias-fechados');
+            exit;
+        }
+    }
 
     if ($acao === 'config') {
         $id = (int)($_POST['id'] ?? 0);
@@ -172,6 +199,17 @@ foreach ($contactos as $c) {
 .horario-junta__linha label{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:400}
 .horario-junta__linha input[type=time]{width:auto;min-width:110px}
 .horario-junta__linha small{color:#64748b}
+.dias-fechados__linha{display:grid;grid-template-columns:170px 170px minmax(180px,1fr) auto auto;gap:10px 12px;align-items:end;padding:12px 0;border-bottom:1px solid #e5e7eb}
+.dias-fechados__linha input:not([type=checkbox]){height:48px;margin:0}
+.dias-fechados__linha label{display:block;margin:0 0 5px}
+.dias-fechados__linha .dias-fechados__anual{display:flex;align-items:center;gap:8px;min-height:48px;margin:0;font-weight:400;white-space:nowrap}
+.dias-fechados__anual input{width:auto;min-height:auto}
+.dias-fechados__limpar{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 14px;border:1px solid #dbe4ee;border-radius:15px;background:#fff;color:#991b1b;font:inherit;font-weight:700;cursor:pointer}
+.dias-fechados__limpar:hover{background:#fef2f2}
+.dias-fechados__proximos{margin:0;color:#475569}
+.dias-fechados__form{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1250px){.dias-fechados__linha{grid-template-columns:repeat(2,minmax(0,1fr))}.dias-fechados__motivo{grid-column:1/-1}}
+@media(max-width:560px){.dias-fechados__linha{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div class="contactadmin-hero">
@@ -229,6 +267,57 @@ foreach ($contactos as $c) {
         <div class="contact-actions"><button class="btn" type="submit">Guardar conteúdo principal</button></div>
     </form>
 </div>
+
+<?php
+$linhasFe = $linhasFechados ?? diasFechadosDaJunta();
+$linhasFe[] = ['de' => '', 'ate' => '', 'motivo' => '', 'anual' => false];   // há sempre uma linha livre
+$proximosFe = diasFechadosProximos(60);
+?>
+<div class="contact-card-admin" id="dias-fechados" style="margin-bottom:24px;">
+    <h3>Dias em que a Junta está fechada</h3>
+    <p>Feriado municipal, tolerância de ponto, férias. Os feriados nacionais já estão incluídos. Nestes dias o site diz «Fechado», não aceita marcações de atendimento e avisa na página de Contactos.</p>
+    <?php foreach ($errosFechados as $e): ?><div class="contact-alert err" role="alert"><?= htmlspecialchars($e) ?></div><?php endforeach; ?>
+    <form method="POST" action="contactos.php#dias-fechados" class="contact-form dias-fechados__form">
+        <input type="hidden" name="acao" value="dias_fechados">
+        <div id="feLinhas">
+            <?php foreach (array_values($linhasFe) as $i => $l): ?>
+            <div class="dias-fechados__linha">
+                <div><label for="feDe<?= $i ?>">Primeiro dia</label><input id="feDe<?= $i ?>" type="date" name="fe_de[<?= $i ?>]" value="<?= htmlspecialchars($l['de']) ?>"></div>
+                <div><label for="feAte<?= $i ?>">Último dia</label><input id="feAte<?= $i ?>" type="date" name="fe_ate[<?= $i ?>]" value="<?= $l['ate'] !== $l['de'] ? htmlspecialchars($l['ate']) : '' ?>"></div>
+                <div class="dias-fechados__motivo"><label for="feMotivo<?= $i ?>">Motivo (aparece no site)</label><input id="feMotivo<?= $i ?>" type="text" name="fe_motivo[<?= $i ?>]" placeholder="Ex.: Feriado municipal" value="<?= htmlspecialchars($l['motivo']) ?>"></div>
+                <label class="dias-fechados__anual"><input type="checkbox" name="fe_anual[<?= $i ?>]" value="1"<?= $l['anual'] ? ' checked' : '' ?>> Todos os anos</label>
+                <button type="button" class="dias-fechados__limpar" data-fe-limpar><i class="bi bi-x-lg" aria-hidden="true"></i> Limpar</button>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <small class="contact-ajuda">Se for só um dia, deixe o último dia vazio. «Todos os anos» serve para feriados sempre na mesma data. Para apagar uma linha, limpe-a e guarde.</small>
+        <p class="dias-fechados__proximos"><strong>Nos próximos dois meses:</strong> <?= $proximosFe ? htmlspecialchars(diasFechadosTexto($proximosFe)) : 'nenhum dia fechado' ?>.</p>
+        <div class="contact-actions"><button class="btn" type="submit">Guardar dias fechados</button><button class="btn secondary" type="button" id="feMais"><i class="bi bi-plus-lg" aria-hidden="true"></i> Acrescentar linha</button></div>
+    </form>
+</div>
+<script>
+(function () {
+    var caixa = document.getElementById('feLinhas'), n = caixa.children.length;
+    caixa.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-fe-limpar]');
+        if (!b) return;
+        var linha = b.closest('.dias-fechados__linha');
+        linha.querySelectorAll('input').forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
+        linha.querySelector('input').focus();
+    });
+    document.getElementById('feMais').addEventListener('click', function () {
+        var nova = caixa.lastElementChild.cloneNode(true), k = n++;
+        nova.querySelectorAll('input').forEach(function (i) {
+            i.name = i.name.replace(/\[\d+\]/, '[' + k + ']');
+            if (i.id) i.id = i.id.replace(/\d+$/, k);
+            if (i.type === 'checkbox') i.checked = false; else i.value = '';
+        });
+        nova.querySelectorAll('label[for]').forEach(function (l) { l.htmlFor = l.htmlFor.replace(/\d+$/, k); });
+        caixa.appendChild(nova);
+        nova.querySelector('input').focus();
+    });
+})();
+</script>
 
 <div class="contact-grid-admin">
     <div class="contact-card-admin">

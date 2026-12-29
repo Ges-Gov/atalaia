@@ -1,5 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) { require_once __DIR__ . '/includes/protecao_sessao.php'; cookieDeSessao(); session_start(); }   // 29/12/2026
 if (empty($_SESSION['admin_id'])) { header("Location: /admin/login.php?redirect=/area-vogais.php"); exit; }
 require_once __DIR__ . "/includes/config.php";
 

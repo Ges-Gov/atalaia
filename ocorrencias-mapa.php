@@ -908,7 +908,7 @@ $percentagemResolvidas = $totalOcorrencias > 0 ? round(($totalResolvidas / $tota
 </section>
 
 <script>
-const ocorrencias = <?= json_encode($pedidos, JSON_UNESCAPED_UNICODE) ?>;
+const ocorrencias = <?= json_encode($pedidos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 </script>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

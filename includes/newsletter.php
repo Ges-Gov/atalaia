@@ -80,9 +80,14 @@ function newsletterDestaque($pdo, $itens, $config) {
 function newsletterBaseUrl() {
     if (!empty($_SERVER['HTTP_HOST'])) {
         $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        // atrás do nginx o PHP pode não saber que o pedido veio por https; os sites publicados usam-no todos
+        if (!preg_match('/^(localhost|127\.)/', $_SERVER['HTTP_HOST'])) $protocolo = 'https';
         return $protocolo . '://' . $_SERVER['HTTP_HOST'];
     }
-    return rtrim(siteConfig('dominio', ''), '/');
+    // sem domínio configurado, no nosso servidor a pasta do site tem o nome do endereço
+    $dominio = rtrim(trim((string)siteConfig('dominio', '')), '/') ?: basename(dirname(__DIR__));
+    if (!preg_match('#^https?://#i', $dominio)) $dominio = strpos($dominio, '.') !== false ? 'https://' . $dominio : '';
+    return $dominio;
 }
 
 /*
@@ -306,7 +311,7 @@ function newsletterMiniaturaHtml($item) {
  * cabeçalho com a marca da freguesia, rodapé fixo. Usado tanto na
  * pré-visualização do backoffice como no email real enviado.
  */
-function newsletterTemplateEmail($conteudoHtml) {
+function newsletterTemplateEmail($conteudoHtml, $rodape = null) {
     $nomeSite = htmlspecialchars(siteConfig('nome_site', 'Junta de Freguesia'), ENT_QUOTES, 'UTF-8');
     $corPrincipal = htmlspecialchars(siteConfig('cor_principal', '#242A30'), ENT_QUOTES, 'UTF-8');
 
@@ -329,12 +334,105 @@ function newsletterTemplateEmail($conteudoHtml) {
                     </td></tr>
                     <tr><td style="padding:24px;">' . $conteudoHtml . '</td></tr>
                     <tr><td style="padding:16px 24px;background:#f8fafc;font-size:11px;color:#94a3b8;text-align:center;">
-                        Recebeu este email porque subscreveu a newsletter de ' . $nomeSite . '.
+                        ' . ($rodape !== null ? htmlspecialchars($rodape, ENT_QUOTES, 'UTF-8') : 'Recebeu este email porque subscreveu a newsletter de ' . $nomeSite . '.<br><a href="#cancelar" style="display:inline-block;margin-top:8px;font-size:13px;color:#475569;text-decoration:underline;">Cancelar a inscrição</a>') . '
                     </td></tr>
                 </table>
             </td></tr>
         </table>
     ';
+}
+
+/**
+ * Inscrição com confirmação por email (29/12/2026). Antes qualquer pessoa inscrevia o email de outra.
+ * $direto = true só para a GesGov (isGesGov()): fica logo ativa. No site e no backoffice da Junta a pessoa recebe um email e
+ * só passa a receber a newsletter depois de confirmar em newsletter-confirmar.php.
+ * Devolve: 'ativo' (inscrita já), 'ja' (já estava ativa), 'enviado' (email de confirmação enviado), 'recente' (já se enviou
+ * há menos de uma hora: não se repete, para não encher a caixa de ninguém) ou 'falhou' (o email não saiu).
+ */
+function newsletterInscrever(PDO $pdo, string $email, string $nome, string $origem, bool $direto): string
+{
+    $email = trim($email);
+    // pedidos que ninguém confirmou em 30 dias: os dados saem
+    $pdo->query("DELETE FROM newsletter_subscribers WHERE ativo = 0 AND pendente_desde < (NOW() - INTERVAL 30 DAY)");
+
+    $st = $pdo->prepare("SELECT id, ativo, pendente_desde > (NOW() - INTERVAL 59 MINUTE) AS recente FROM newsletter_subscribers WHERE email = ?");
+    $st->execute([$email]);
+    $linha = $st->fetch(PDO::FETCH_ASSOC);
+    if ($linha && (int)$linha['ativo'] === 1) return 'ja';
+
+    if ($direto) {
+        if ($linha) {
+            $pdo->prepare("UPDATE newsletter_subscribers SET ativo = 1, pendente_desde = NULL, nome = COALESCE(?, nome) WHERE id = ?")
+                ->execute([$nome ?: null, $linha['id']]);
+        } else {
+            $pdo->prepare("INSERT INTO newsletter_subscribers (email, nome, origem) VALUES (?, ?, ?)")->execute([$email, $nome ?: null, $origem]);
+        }
+        return 'ativo';
+    }
+
+    if ($linha && (int)$linha['recente'] === 1) return 'recente';
+    if ($linha) {
+        $id = (int)$linha['id'];
+        $pdo->prepare("UPDATE newsletter_subscribers SET pendente_desde = NOW() WHERE id = ?")->execute([$id]);
+    } else {
+        try {
+            $pdo->prepare("INSERT INTO newsletter_subscribers (email, nome, origem, ativo, pendente_desde) VALUES (?, ?, ?, 0, NOW())")
+                ->execute([$email, $nome ?: null, $origem]);
+        } catch (PDOException $e) {
+            if ((string)$e->getCode() === '23000') return 'recente';   // dois pedidos ao mesmo tempo
+            throw $e;
+        }
+        $id = (int)$pdo->lastInsertId();
+    }
+    if (newsletterEnviarConfirmacao($id, $email)) return 'enviado';
+    // não saiu: deixa pedir outra vez já a seguir, sem esperar uma hora
+    $pdo->prepare("UPDATE newsletter_subscribers SET pendente_desde = NOW() - INTERVAL 1 HOUR WHERE id = ?")->execute([$id]);
+    return 'falhou';
+}
+
+/** Marca das ligações dos emails: só o site a sabe fazer, e só serve para este email e para este uso (confirmar ou cancelar). */
+function newsletterMarca(int $id, string $email, string $uso = 'confirmar'): string
+{
+    require_once __DIR__ . '/seguranca.php';
+    return substr(hash_hmac('sha256', 'newsletter|' . $uso . '|' . $id . '|' . mb_strtolower($email), antiRoboChave()), 0, 40);
+}
+
+function newsletterEnviarConfirmacao(int $id, string $email): bool
+{
+    require_once __DIR__ . '/mail_helper.php';
+    $nome = siteConfig('nome_site', 'Junta de Freguesia');
+    $h = fn($t) => htmlspecialchars((string)$t, ENT_QUOTES, 'UTF-8');
+    $cor = $h(siteConfig('cor_principal', '#242A30'));
+    $ligacao = $h(newsletterBaseUrl() . '/newsletter-confirmar.php?id=' . $id . '&m=' . newsletterMarca($id, $email));
+    $html = '<h2 style="margin:0 0 12px;font-size:20px;color:#0f1720;">Confirme a sua inscrição</h2>'
+        . '<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#374151;">Recebemos um pedido para este email passar a receber a newsletter de ' . $h($nome) . '. Se quer recebê-la, carregue no botão e confirme.</p>'
+        . '<p style="margin:0 0 20px;"><a href="' . $ligacao . '" style="display:inline-block;background:' . $cor . ';color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 24px;border-radius:10px;">Confirmar inscrição</a></p>'
+        . '<p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#6b7280;">Se o botão não abrir, copie este endereço para o navegador:<br><span style="word-break:break-all;">' . $ligacao . '</span></p>'
+        . '<p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">Se não foi pedido por si, não precisa de fazer nada: sem confirmar, não recebe a newsletter, e o pedido é apagado ao fim de 30 dias.</p>';
+    try {
+        return (bool)enviarEmailSistema($email, 'Confirme a inscrição na newsletter — ' . $nome,
+            newsletterTemplateEmail($html, 'Recebeu este email porque alguém indicou este endereço para receber a newsletter.'), siteConfig('email', null));
+    } catch (Throwable $e) {
+        error_log('newsletterEnviarConfirmacao: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/** Endereço para esta pessoa cancelar a inscrição ('' se não se souber o endereço do site). */
+function newsletterLigacaoCancelar(int $id, string $email): string
+{
+    $base = newsletterBaseUrl();
+    return $base === '' ? '' : $base . '/newsletter-cancelar.php?id=' . $id . '&m=' . newsletterMarca($id, $email, 'cancelar');
+}
+
+/** A pessoa desta ligação, ou null se a ligação não é boa ou o pedido já passou dos 30 dias. */
+function newsletterPedidoValido(PDO $pdo, int $id, string $marca): ?array
+{
+    $st = $pdo->prepare("SELECT id, email, ativo, pendente_desde FROM newsletter_subscribers
+                         WHERE id = ? AND (pendente_desde IS NULL OR pendente_desde >= NOW() - INTERVAL 30 DAY)");
+    $st->execute([$id]);
+    $l = $st->fetch(PDO::FETCH_ASSOC);
+    return $l && hash_equals(newsletterMarca($id, $l['email']), $marca) ? $l : null;
 }
 
 // Nomes dos meses em português, sem depender da locale do servidor
@@ -362,13 +460,13 @@ function newsletterEnviar($pdo, $emails = null) {
     $htmlCompleto = newsletterTemplateEmail($conteudo);
 
     if ($emails === null) {
-        $subscritores = $pdo->query("SELECT email FROM newsletter_subscribers WHERE ativo = 1")->fetchAll(PDO::FETCH_COLUMN);
+        $subscritores = $pdo->query("SELECT id, email FROM newsletter_subscribers WHERE ativo = 1")->fetchAll(PDO::FETCH_KEY_PAIR);
         $envioOficial = true;
     } else {
         $placeholders = implode(',', array_fill(0, count($emails), '?'));
-        $stmt = $pdo->prepare("SELECT email FROM newsletter_subscribers WHERE ativo = 1 AND email IN ($placeholders)");
+        $stmt = $pdo->prepare("SELECT id, email FROM newsletter_subscribers WHERE ativo = 1 AND email IN ($placeholders)");
         $stmt->execute($emails);
-        $subscritores = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $subscritores = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
         $envioOficial = false;
     }
 
@@ -376,8 +474,12 @@ function newsletterEnviar($pdo, $emails = null) {
     $assunto = 'Newsletter ' . siteConfig('nome_site', 'Junta de Freguesia') . ' — ' . ucfirst(strftime_pt(date('n'))) . ' ' . date('Y');
 
     $enviados = 0;
-    foreach ($subscritores as $email) {
-        if (enviarEmailSistema($email, $assunto, $htmlCompleto, $replyTo)) {
+    foreach ($subscritores as $id => $email) {
+        // cada pessoa leva a sua ligação para cancelar, no fundo do email e no botão do programa de email (29/12/2026)
+        $cancelar = newsletterLigacaoCancelar((int)$id, $email);
+        $html = str_replace('href="#cancelar"', 'href="' . htmlspecialchars($cancelar, ENT_QUOTES, 'UTF-8') . '"', $htmlCompleto);
+        $cabecalhos = $cancelar === '' ? [] : ['List-Unsubscribe' => "<$cancelar>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'];
+        if (enviarEmailSistema($email, $assunto, $html, $replyTo, null, null, $cabecalhos)) {
             $enviados++;
         }
     }

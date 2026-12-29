@@ -124,9 +124,10 @@ function remetenteJunta(): string {
 // domínio do remetente autorizar este servidor e o remetente técnico do servidor for desse domínio (podeEnviarComo),
 // o email sai pelo servidor de email local, em nome dele; senão sai
 // pelo SMTP partilhado, com a conta de envio no «De:».
-function enviarEmailSistema($para, $assunto, $html, $replyTo = null, $de = null, $bcc = null) {
+// $cabecalhos (29/12/2026): cabeçalhos a mais, nome => valor (ex.: List-Unsubscribe da newsletter).
+function enviarEmailSistema($para, $assunto, $html, $replyTo = null, $de = null, $bcc = null, array $cabecalhos = []) {
     if ($de && emailValido($de) && podeEnviarComo(substr((string)strrchr($de, '@'), 1))
-        && enviarEmailLocal($para, $assunto, $html, $replyTo, $de, $bcc)) {
+        && enviarEmailLocal($para, $assunto, $html, $replyTo, $de, $bcc, $cabecalhos)) {
         return true;
     }
 
@@ -164,6 +165,7 @@ function enviarEmailSistema($para, $assunto, $html, $replyTo = null, $de = null,
         $mail->isHTML(true);
         $mail->Subject = $assunto;
         $mail->Body = $html;
+        foreach ($cabecalhos as $n => $v) $mail->addCustomHeader($n, $v);
 
         return $mail->send();
 
@@ -171,7 +173,7 @@ function enviarEmailSistema($para, $assunto, $html, $replyTo = null, $de = null,
         // 05/11/2026: alguns alojamentos (o cPanel da Atalaia) bloqueiam ligações SMTP para fora. Se nem chegou a ligar
         // ao nosso servidor, envia pelo servidor de email local do alojamento, em nome do domínio do próprio site.
         if (stripos((string)$mail->ErrorInfo, 'connect') === false) return false;
-        return enviarEmailLocal($para, $assunto, $html, $replyTo, $de, $bcc);
+        return enviarEmailLocal($para, $assunto, $html, $replyTo, $de, $bcc, $cabecalhos);
     }
 }
 
@@ -179,7 +181,7 @@ function enviarEmailSistema($para, $assunto, $html, $replyTo = null, $de = null,
 // domínio do site) ou de noreply@<domínio do site>. 06/11/2026: chama o /usr/sbin/sendmail diretamente, com o remetente
 // técnico («-f») igual ao «De:» — o mail() do PHP no VPS tem o «-f» fixado pelo FastPanel (admin@<site>.nip.io), o que
 // faz falhar o DMARC. Se o sendmail direto falhar, usa o mail() só quando esse «-f» é do mesmo domínio.
-function enviarEmailLocal($para, $assunto, $html, $replyTo = null, $de = null, $bcc = null) {
+function enviarEmailLocal($para, $assunto, $html, $replyTo = null, $de = null, $bcc = null, array $cabecalhos = []) {
     $dominio = dominioSite();
     if ($dominio === '') return false;
     $dDe = $de ? strtolower(substr((string)strrchr($de, '@'), 1)) : '';
@@ -205,6 +207,7 @@ function enviarEmailLocal($para, $assunto, $html, $replyTo = null, $de = null, $
             $mail->isHTML(true);
             $mail->Subject = $assunto;
             $mail->Body = $html;
+            foreach ($cabecalhos as $n => $v) $mail->addCustomHeader($n, $v);
             if ($mail->send()) return true;
         } catch (\Throwable $e) {
             error_log('enviarEmailLocal (' . $via . '): ' . ($mail->ErrorInfo ?: $e->getMessage()));

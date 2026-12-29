@@ -26,6 +26,7 @@ if (!empty($_SERVER['HTTP_REFERER'])) {
     }
 }
 
+$resultado = 'ok';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     limitarEnvioPublico($pdo, 'newsletter', 10, 300);   // limite por IP guardado na BD (09/12/2026)
     travarRobos($pdo, 'newsletter');   // robôs: campo-isco e tempo mínimo (17/12/2026)
@@ -33,15 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $honeypot = trim($_POST['website'] ?? '');
 
     require_once __DIR__ . '/includes/validacao.php';
-    if ($honeypot === '' && emailValido($email)) {
-        try {
-            $pdo->prepare("INSERT INTO newsletter_subscribers (email, origem) VALUES (?, 'site')")->execute([$email]);
-        } catch (PDOException $e) {
-            // Email já subscrito — do ponto de vista de quem preencheu o
-            // formulário isto não é um erro, mostra-se sucesso na mesma.
-        }
+    // Só fica inscrito depois de confirmar no email que recebe (29/12/2026). Quem já estava inscrito vê a mesma
+    // mensagem, para ninguém descobrir por aqui que emails estão na lista.
+    if ($honeypot === '') {
+        require_once __DIR__ . '/includes/newsletter.php';
+        if (!emailValido($email)) $resultado = 'email';
+        elseif (newsletterInscrever($pdo, $email, '', 'site', false) === 'falhou') $resultado = 'falhou';
     }
 }
 
-header("Location: " . $destino . "?newsletter=ok");
+header("Location: " . $destino . "?newsletter=" . $resultado . "#rodape-newsletter");
 exit;

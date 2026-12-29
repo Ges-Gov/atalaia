@@ -78,13 +78,21 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . $nomeFicheiro . '.csv"');
 
+    // 29/12/2026: um texto começado por = + - @ é uma fórmula para o Excel, e quem se inscreve escreve o que quiser. Leva um
+    // apóstrofo antes (também depois de ; ou de mudança de linha, onde o Excel pode abrir outra célula). Números e telefones ficam iguais.
+    $semFormula = function ($v): string {
+        $v = (string)$v;
+        if (preg_match('/^\+?[\d\s]+$/', $v)) return $v;
+        return preg_replace('/(^|[;\t\r\n"])([^\S\r\n]*)(?=[=+\-@])/', "$1$2'", $v) ?? "'" . $v;
+    };
+
     $out = fopen('php://output', 'w');
     fputs($out, "\xEF\xBB\xBF");
     $cabecalho = ['Nome', 'Email', 'Telefone', 'Nº Pessoas'];
     foreach ($camposDef as $cd) $cabecalho[] = $cd['label'];
     $cabecalho[] = 'Observações';
     $cabecalho[] = 'Data de inscrição';
-    fputcsv($out, $cabecalho);
+    fputcsv($out, array_map($semFormula, $cabecalho));
 
     foreach ($rows as $r) {
         $extra = $r['campos_extra'] ? json_decode($r['campos_extra'], true) : [];
@@ -92,7 +100,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
         foreach ($camposDef as $cd) $linha[] = eventoRespostaTexto($extra[$cd['id']] ?? '');
         $linha[] = $r['observacoes'];
         $linha[] = date('d/m/Y H:i', strtotime($r['criado_em']));
-        fputcsv($out, $linha);
+        fputcsv($out, array_map($semFormula, $linha));
     }
     fclose($out);
     exit;

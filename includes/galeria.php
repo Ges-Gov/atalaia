@@ -429,8 +429,9 @@ function miniaturaImagem(string $src, int $largura = 240): string
     $info = @getimagesize($orig);
     if (!$info || $info[0] < 1) return $src;
     if ($info[0] <= $largura) {   // a foto já é mais pequena: nunca aumentar
-        // 30/12/2026: mas se pesar mais de 500 KB vale a pena regravá-la (só JPEG e PNG sem transparência)
-        $opaca = $info[2] === IMAGETYPE_JPEG || ($info[2] === IMAGETYPE_PNG && ord((string)@file_get_contents($orig, false, null, 25, 1)) === 2);
+        // 30/12/2026: mas se pesar mais de 500 KB vale a pena regravá-la (só JPEG e PNG sem
+        // transparência; as de 1400 para cima são fundos do topo, onde a transparência não conta)
+        $opaca = $info[2] === IMAGETYPE_JPEG || ($info[2] === IMAGETYPE_PNG && ($largura >= 1400 || ord((string)@file_get_contents($orig, false, null, 25, 1)) === 2));
         if (!$opaca || filesize($orig) <= 500 * 1024) return $src;
     }
     if (!memoriaParaImagem($info[0], $info[1])) return $src;   // 29/12/2026: sem memória que chegue, antes a original do que a página em branco

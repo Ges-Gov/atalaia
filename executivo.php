@@ -61,8 +61,7 @@ foreach (['bi-cash-coin', 'bi-cone-striped', 'bi-people', 'bi-file-earmark-text'
 
 $atalhos = [
     ['bi-calendar-check', 'Marcar atendimento', 'Marque uma reunião ou atendimento com a Junta.', '/marcacoes.php'],
-    ['bi-house-check', 'Pedir um atestado', 'Atestado de residência, emitido pelos serviços.', '/atestado-residencia.php'],
-    ['bi-file-earmark-check', 'Fazer um requerimento', 'Pedidos e documentos, sem sair de casa.', '/requerimentos.php'],
+    // «Pedir um atestado» e «Fazer um requerimento» retirados a 30/12/2026: as duas páginas estão desativadas para o público
     ['bi-megaphone', 'Comunicar uma ocorrência', 'Buracos, iluminação, limpeza, espaços verdes…', '/pedidos.php'],
 ];
 ?>

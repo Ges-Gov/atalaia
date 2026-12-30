@@ -1,4 +1,11 @@
-<?php require_once __DIR__ . "/includes/header.php";
+<?php
+// 29/12/2026: há servidores que entregam ao index.php qualquer endereço que não existe (jf-granho.pt): página de erro
+if (!preg_match('~(^|/)(index\.php)?$~', (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH))) {
+    $pedido = parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH);   // nesses servidores o sitemap e o robots também vêm aqui parar
+    require __DIR__ . ($pedido === '/sitemap.xml' ? '/sitemap.php' : ($pedido === '/robots.txt' ? '/robots.php' : '/404.php'));
+    exit;
+}
+require_once __DIR__ . "/includes/header.php";
 require_once __DIR__ . '/includes/texto.php';
 require_once __DIR__ . "/includes/membros.php";
 require_once __DIR__ . "/includes/galeria.php";
@@ -8,12 +15,6 @@ require_once __DIR__ . "/includes/video.php";
 require_once __DIR__ . "/includes/cartoes.php"; $centroMapa = centroFreguesia(); ?>
 
 <?php
-// 29/12/2026: há servidores que entregam ao index.php qualquer endereço que não existe (jf-granho.pt): página de erro
-if (!preg_match('~(^|/)(index\.php)?$~', (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH))) {
-    $pedido = parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH);   // nesses servidores o sitemap e o robots também vêm aqui parar
-    require __DIR__ . ($pedido === '/sitemap.xml' ? '/sitemap.php' : ($pedido === '/robots.txt' ? '/robots.php' : '/404.php'));
-    exit;
-}
 $homepageDestaque = null;
 
 try {

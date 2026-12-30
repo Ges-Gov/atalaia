@@ -22,8 +22,8 @@ if (!defined('SEM_CONTAR_VISITA')) contarVisita();
 function seoBase(): string
 {
     $dom = trim((string)siteConfig('dominio', ''));
-    if ($dom !== '' && preg_match('#^https?://#i', $dom)) return rtrim($dom, '/');
-    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    if ($dom !== '' && preg_match('#^https?://#i', $dom)) return ($https ? preg_replace('#^http://#i', 'https://', rtrim($dom, '/')) : rtrim($dom, '/'));
     return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
 }
 

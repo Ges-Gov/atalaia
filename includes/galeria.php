@@ -428,7 +428,11 @@ function miniaturaImagem(string $src, int $largura = 240): string
     if (is_file($dest) && filemtime($dest) >= filemtime($orig)) return $url;
     $info = @getimagesize($orig);
     if (!$info || $info[0] < 1) return $src;
-    if ($info[0] <= $largura) return $src;   // a foto já é mais pequena: nunca aumentar
+    if ($info[0] <= $largura) {   // a foto já é mais pequena: nunca aumentar
+        // 30/12/2026: mas se pesar mais de 500 KB vale a pena regravá-la (só JPEG e PNG sem transparência)
+        $opaca = $info[2] === IMAGETYPE_JPEG || ($info[2] === IMAGETYPE_PNG && ord((string)@file_get_contents($orig, false, null, 25, 1)) === 2);
+        if (!$opaca || filesize($orig) <= 500 * 1024) return $src;
+    }
     if (!memoriaParaImagem($info[0], $info[1])) return $src;   // 29/12/2026: sem memória que chegue, antes a original do que a página em branco
     // 29/12/2026: reduzir uma fotografia grande demora; passados 4 s na mesma página, as que faltam ficam para a próxima visita
     static $gasto = 0.0;
@@ -445,7 +449,7 @@ function miniaturaImagem(string $src, int $largura = 240): string
     $rodar = ['3' => 180, '6' => 270, '8' => 90][(string)(($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) ? (@exif_read_data($orig)['Orientation'] ?? '') : '')] ?? 0;
     if ($rodar && ($r = imagerotate($img, $rodar, 0))) { imagedestroy($img); $img = $r; }
     $w = imagesx($img); $h = imagesy($img);
-    if ($w <= $largura) { imagedestroy($img); return $src; }
+    $largura = min($largura, $w);
     $alt = max(1, (int)round($h * $largura / $w));
     $mini = imagecreatetruecolor($largura, $alt);
     imagefill($mini, 0, 0, imagecolorallocate($mini, 255, 255, 255));

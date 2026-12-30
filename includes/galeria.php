@@ -430,9 +430,10 @@ function miniaturaImagem(string $src, int $largura = 240): string
     if (!$info || $info[0] < 1) return $src;
     if ($info[0] <= $largura) {   // a foto já é mais pequena: nunca aumentar
         // 30/12/2026: mas se pesar mais de 500 KB vale a pena regravá-la (só JPEG e PNG sem
-        // transparência; as de 1400 para cima são fundos do topo, onde a transparência não conta)
-        $opaca = $info[2] === IMAGETYPE_JPEG || ($info[2] === IMAGETYPE_PNG && ($largura >= 1400 || ord((string)@file_get_contents($orig, false, null, 25, 1)) === 2));
-        if (!$opaca || filesize($orig) <= 500 * 1024) return $src;
+        // transparência; nos PNG vê-se ponto a ponto mais abaixo, e a marca «.transp» evita repetir a conta em cada visita)
+        if (!in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || filesize($orig) <= 500 * 1024) return $src;
+        $verTransparencia = $info[2] === IMAGETYPE_PNG;
+        if ($verTransparencia && is_file($dest . '.transp') && filemtime($dest . '.transp') >= filemtime($orig)) return $src;
     }
     if (!memoriaParaImagem($info[0], $info[1])) return $src;   // 29/12/2026: sem memória que chegue, antes a original do que a página em branco
     // 29/12/2026: reduzir uma fotografia grande demora; passados 4 s na mesma página, as que faltam ficam para a próxima visita
@@ -446,6 +447,13 @@ function miniaturaImagem(string $src, int $largura = 240): string
         default        => false,
     };
     if (!$img) return $src;
+    if (!empty($verTransparencia) && imagemTemTransparencia($img)) {
+        imagedestroy($img);
+        if (!is_dir(dirname($dest))) @mkdir(dirname($dest), 0755, true);
+        @touch($dest . '.transp');
+        $gasto += microtime(true) - $inicio;
+        return $src;
+    }
     // fotos do telemóvel/digitalizações «deitadas» trazem a rotação na marca EXIF (o GD ignora-a): aplica-a aqui
     $rodar = ['3' => 180, '6' => 270, '8' => 90][(string)(($info[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) ? (@exif_read_data($orig)['Orientation'] ?? '') : '')] ?? 0;
     if ($rodar && ($r = imagerotate($img, $rodar, 0))) { imagedestroy($img); $img = $r; }
@@ -465,6 +473,19 @@ function miniaturaImagem(string $src, int $largura = 240): string
     imagedestroy($mini);
     $gasto += microtime(true) - $inicio;
     return $ok ? $url : $src;
+}
+
+/** A imagem tem algum ponto transparente? (para no primeiro que encontrar) */
+function imagemTemTransparencia(GdImage $img): bool
+{
+    if (!imageistruecolor($img)) imagepalettetotruecolor($img);
+    $w = imagesx($img); $h = imagesy($img);
+    for ($y = 0; $y < $h; $y++) {
+        for ($x = 0; $x < $w; $x++) {
+            if ((imagecolorat($img, $x, $y) >> 24) & 0x7F) return true;
+        }
+    }
+    return false;
 }
 
 /** Há memória para abrir uma imagem deste tamanho? (o GD usa cerca de 5 bytes por ponto) Se preciso, pede mais ao PHP. */

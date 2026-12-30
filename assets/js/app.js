@@ -806,7 +806,7 @@ function jfSemAcentos(t) {
         ["Contactos e horário da Junta", "/contactos.php", "bi-telephone-fill", "telefone email morada horario atendimento contacto"],
         ["Executivo da Junta", "/executivo.php", "bi-people-fill", "presidente secretario tesoureiro executivo"],
         ["Assembleia de Freguesia", "/assembleia-composicao.php", "bi-bank2", "assembleia mesa vogais sessoes"],
-        ["Documentos da Freguesia", "/freguesia-documentos.php", "bi-file-earmark-text-fill", "documentos regulamentos orcamento contas pdf"],
+        ["Documentos da Freguesia", "/freguesia-documentos.php", "bi-file-earmark-text-fill", "documentos regulamentos orcamento contas pdf taxas tabela precos"],
         ["Documentos da Assembleia (atas e editais)", "/assembleia-documentos.php", "bi-file-earmark-text-fill", "atas editais convocatorias deliberacoes"],
         ["Transparência", "/transparencia.php", "bi-bar-chart-fill", "transparencia contas orcamento prestacao"],
         ["Canal de Denúncias", "/canal-denuncias.php", "bi-shield-lock-fill", "denuncia corrupcao irregularidade lei 93/2021"],
@@ -822,9 +822,16 @@ function jfSemAcentos(t) {
         ["Comércio local", "/comercio.php", "bi-shop", "comercio restaurantes cafes lojas economia"],
         ["História e heráldica", "/historia.php", "bi-book-half", "historia heraldica brasao bandeira"],
         ["Galeria de imagens", "/galeria.php", "bi-images", "fotografias galeria fotos"],
-        ["Perguntas frequentes", "/faq.php", "bi-question-circle-fill", "ajuda duvidas faq perguntas"]
+        ["Perguntas frequentes", "/faq.php", "bi-question-circle-fill", "ajuda duvidas faq perguntas"],
+        // 29/12/2026: o que as pessoas mais procuram e não dava resultado nenhum
+        ["Marcar atendimento ou requisitar um espaço", "/marcacoes.php", "bi-calendar2-check-fill", "marcacao marcacoes marcar hora reuniao presidente agendar reserva reservar sala salao equipamento requisicao atendimento"],
+        ["Atestados e declarações: marcar atendimento", "/marcacoes.php", "bi-file-earmark-check-fill", "atestado residencia declaracao prova de vida agregado familiar uniao facto insuficiencia economica requerimento certidao confirmacao", "Peça-os na Junta: marque a hora ou ligue antes de ir."],
+        ["Licença e registo de cães e gatos: falar com a Junta", "/contactos.php", "bi-telephone-fill", "licenca registo cao caes canideo gato gatos animal animais chip", "A Junta diz-lhe que documentos levar."],
+        ["Enviar uma sugestão", "/sugestoes.php", "bi-chat-square-text-fill", "sugestao sugestoes ideia opiniao proposta"]
     ];
-    const SUGERIDOS = [0, 2, 5, 8, 14, 16];
+    const SUGERIDOS = [0, 22, 2, 5, 14, 16];
+    // palavras que não ajudam a escolher; as outras têm de aparecer todas
+    const VAZIAS = /^(de|da|do|das|dos|e|a|o|as|os|um|uma|para|por|com|em|no|na|nos|nas|ao|que|como|quero|preciso|pedir|fazer|tratar)$/;
 
     let raiz = null, entrada = null, lista = null, estado = null, origem = null;
     let itens = [], ativo = -1, pedido = 0, temporizador = null;
@@ -876,13 +883,23 @@ function jfSemAcentos(t) {
         raiz.addEventListener("keydown", teclas);
     }
 
+    // cada palavra tem de começar uma das palavras do serviço (sem o «s» do plural); se nenhum serviço as tiver todas,
+    // basta uma das compridas
+    function servicosCom(n) {
+        const ps = n.split(/[^a-z0-9]+/).filter(function (p) { return p && !VAZIAS.test(p); })
+            .map(function (p) { return " " + (p.length > 4 ? p.replace(/s$/, "") : p); });
+        const tem = function (s, p) { return (" " + jfSemAcentos(s[0] + " " + s[3]).replace(/[^a-z0-9]+/g, " ")).indexOf(p) !== -1; };
+        if (!ps.length) return SERVICOS.filter(function (s) { return n.length > 1 && tem(s, " " + n); });
+        const todas = SERVICOS.filter(function (s) { return ps.every(function (p) { return tem(s, p); }); });
+        return todas.length ? todas : SERVICOS.filter(function (s) { return ps.some(function (p) { return p.length > 4 && tem(s, p); }); });
+    }
     function servicosPara(q) {
         const n = jfSemAcentos(q);
         const escolhidos = n
-            ? SERVICOS.filter(function (s) { return jfSemAcentos(s[0] + " " + s[3]).indexOf(n) !== -1; })
+            ? servicosCom(n)
             : SUGERIDOS.map(function (i) { return SERVICOS[i]; });
         return escolhidos.slice(0, n ? 5 : 6).map(function (s) {
-            return { grupo: n ? "Serviços e páginas" : "Mais procurados", titulo: s[0], link: s[1], icone: s[2] };
+            return { grupo: n ? "Serviços e páginas" : "Mais procurados", titulo: s[0], link: s[1], icone: s[2], descricao: s[4] || "" };
         });
     }
 
@@ -893,7 +910,9 @@ function jfSemAcentos(t) {
             .then(function (dados) {
                 if (meu !== pedido || entrada.value.trim() !== q) return;
                 const todos = servicosPara(q).concat(dados.resultados || []);
-                mostrar(todos, todos.length ? "" : "Sem resultados para «" + q + "». Experimente outra palavra ou ligue para a Junta.");
+                // nunca um beco sem saída: sem resultados, fica à mão o contacto da Junta
+                mostrar(todos.length ? todos : [{ grupo: "Não encontrou?", titulo: "Falar com a Junta", descricao: "Telefone, email e horário de atendimento", link: "/contactos.php", icone: "bi-telephone-fill" }],
+                    todos.length ? "" : "Sem resultados para «" + q + "». Experimente outra palavra ou fale com a Junta.");
             })
             .catch(function () {
                 if (meu === pedido) estado.textContent = "Não foi possível pesquisar agora. Tente novamente.";

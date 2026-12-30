@@ -10,7 +10,7 @@
 .lr-hero h1{margin:20px 0 18px;font-size:clamp(42px,6vw,76px);line-height:1.02;letter-spacing:-1.8px}
 .lr-hero p{color:#dbeafe;font-size:20px;line-height:1.8;max-width:780px;margin:0}
 .lr-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.lr-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:var(--cor-secundaria);color:#11151B;text-decoration:none;border-radius:16px;padding:15px 20px;font-weight:900;box-shadow:0 16px 34px rgba(0,0,0,.20);transition:.25s ease}
+.lr-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B);text-decoration:none;border-radius:16px;padding:15px 20px;font-weight:900;box-shadow:0 16px 34px rgba(0,0,0,.20);transition:.25s ease}
 .lr-btn:hover{transform:translateY(-3px);filter:brightness(1.05)}
 .lr-btn.secondary{background:rgba(255,255,255,.12);color:white;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px)}
 .lr-orb{width:310px;min-height:310px;border-radius:50%;display:grid;place-items:center;text-align:center;margin:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);box-shadow:0 32px 80px rgba(0,0,0,.28),inset 0 0 0 18px rgba(255,255,255,.035);backdrop-filter:blur(14px)}

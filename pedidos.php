@@ -30,7 +30,7 @@ if (session_status() === PHP_SESSION_NONE) {
     border:none;
     border-radius:14px;
     background:var(--ouro, #C8A02E);
-    color:#11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     font-size:18px;
     font-weight:800;
     cursor:pointer;

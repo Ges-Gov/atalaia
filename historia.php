@@ -172,7 +172,7 @@ function textoSeguro($texto) {
 
 .historia-btn.primary {
     background: var(--cor-secundaria);
-    color: #11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     box-shadow: 0 16px 40px rgba(0,0,0,.22);
 }
 

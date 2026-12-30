@@ -92,7 +92,7 @@ require_once "includes/header.php";
 }
 .pagina-card .pagina-ficheiros a{
     display:inline-flex;align-items:center;gap:8px;padding:10px 16px;margin:4px 8px 4px 0;border-radius:12px;text-decoration:none;
-    background:var(--cor-secundaria);color:#11151B;
+    background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B);
 }
 .pagina-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;margin:18px 0;}
 .pagina-cards article{

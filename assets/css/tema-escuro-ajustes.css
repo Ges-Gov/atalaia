@@ -31,7 +31,7 @@ body:not(#_) .historia-side-kicker{ color: var(--ouro-vivo, #e3c463) !important;
 
 /* etiqueta "Faltam N dias" dentro dos banners: a camada de tema pinta os <span> dos banners
    de dourado — aqui o fundo já é dourado, o texto tem de ser escuro */
-body:not(#_) .cal-faltam{ color: #11151b !important; background: var(--cor-secundaria) !important; border: 0 !important; }
+body:not(#_) .cal-faltam{ color: var(--cor-secundaria-texto, #11151b) !important; background: var(--cor-secundaria) !important; border: 0 !important; }
 
 /* Contactos úteis: o botão "Ligar" mantém o verde no modo escuro (a camada genérica de links
    do tema escuro tirava-lhe o fundo) */

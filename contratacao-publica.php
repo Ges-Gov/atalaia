@@ -28,7 +28,7 @@ $baseGovUrl = !empty($cfg['botao_link'])
 .cp-info-kicker{display:inline-flex;align-items:center;gap:8px;background:rgb(var(--ouro-rgb, 240 180 41) / .16);border:1px solid rgb(var(--ouro-rgb, 240 180 41) / .38);color:var(--ouro-claro, #f8d77a);border-radius:999px;padding:10px 16px;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.9px;margin-bottom:18px;}
 .cp-info-hero h1{font-size:clamp(38px,5.5vw,64px);line-height:1.05;margin:0 0 20px;letter-spacing:-1.2px;}
 .cp-info-hero p{font-size:19px;line-height:1.75;color:#dbeafe;margin:0 0 26px;max-width:720px;}
-.cp-info-btn{display:inline-flex;align-items:center;gap:10px;background:var(--cor-secundaria);color:#11151B!important;text-decoration:none;border-radius:16px;padding:16px 26px;font-weight:900;box-shadow:0 18px 45px rgba(0,0,0,.25);transition:.25s ease;}
+.cp-info-btn{display:inline-flex;align-items:center;gap:10px;background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B)!important;text-decoration:none;border-radius:16px;padding:16px 26px;font-weight:900;box-shadow:0 18px 45px rgba(0,0,0,.25);transition:.25s ease;}
 .cp-info-btn:hover{transform:translateY(-3px);filter:brightness(1.05);}
 @media(max-width:760px){.cp-info-hero{min-height:420px}.cp-info-inner{padding:70px 0 90px}.cp-info-hero p{font-size:16px}}
 </style>

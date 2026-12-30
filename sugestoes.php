@@ -116,7 +116,7 @@ require_once "includes/header.php";
 .sugestoes-consent input{margin-top:3px;flex-shrink:0;width:18px;height:18px;}
 .sugestoes-card button{
     margin-top:18px;border:0;border-radius:14px;padding:14px 26px;font-weight:900;font-size:16px;cursor:pointer;
-    background:var(--cor-secundaria);color:#11151B;
+    background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B);
 }
 .sugestoes-isco{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
 .sugestoes-alerta{padding:14px 16px;border-radius:14px;margin-bottom:6px;font-weight:700;}

@@ -380,6 +380,8 @@ function guardarImagemSimples(array $ficheiro, string $prefixo, string $atual = 
         return [$atual, "Não foi possível gravar a imagem no servidor. Verifique as permissões da pasta assets/img."];
     }
 
+    reduzirFotografia($destinoAbs . $novo);   // 29/12/2026: as fotografias do telemóvel vinham com 6 a 15 MB
+
     // Só apaga a antiga depois de a nova estar mesmo gravada.
     if ($atual !== '' && is_file($destinoAbs . basename($atual))) {
         apagarImagemNoFim($destinoAbs . basename($atual));
@@ -427,6 +429,11 @@ function miniaturaImagem(string $src, int $largura = 240): string
     $info = @getimagesize($orig);
     if (!$info || $info[0] < 1) return $src;
     if ($info[0] <= $largura) return $src;   // a foto já é mais pequena: nunca aumentar
+    if (!memoriaParaImagem($info[0], $info[1])) return $src;   // 29/12/2026: sem memória que chegue, antes a original do que a página em branco
+    // 29/12/2026: reduzir uma fotografia grande demora; passados 4 s na mesma página, as que faltam ficam para a próxima visita
+    static $gasto = 0.0;
+    if ($gasto > 4) return $src;
+    $inicio = microtime(true);
     $img = match ($info[2]) {
         IMAGETYPE_JPEG => @imagecreatefromjpeg($orig),
         IMAGETYPE_PNG  => @imagecreatefrompng($orig),
@@ -444,8 +451,46 @@ function miniaturaImagem(string $src, int $largura = 240): string
     imagefill($mini, 0, 0, imagecolorallocate($mini, 255, 255, 255));
     imagecopyresampled($mini, $img, 0, 0, 0, 0, $largura, $alt, $w, $h);
     if (!is_dir(dirname($dest))) @mkdir(dirname($dest), 0755, true);
-    $ok = @imagejpeg($mini, $dest, 78);
+    // escreve ao lado e troca no fim: um visitante que chegue a meio nunca apanha meia fotografia
+    $tmp = $dest . '.' . bin2hex(random_bytes(3)) . '.tmp';
+    imageinterlace($mini, true);
+    $ok = @imagejpeg($mini, $tmp, 78) && @rename($tmp, $dest);
+    if (!$ok) @unlink($tmp);
     imagedestroy($img);
     imagedestroy($mini);
+    $gasto += microtime(true) - $inicio;
     return $ok ? $url : $src;
+}
+
+/** Há memória para abrir uma imagem deste tamanho? (o GD usa cerca de 5 bytes por ponto) Se preciso, pede mais ao PHP. */
+function memoriaParaImagem(int $w, int $h): bool
+{
+    $precisa = memory_get_usage() + (int)($w * $h * 5) + 48 * 1048576;
+    $lim = trim((string)ini_get('memory_limit'));
+    $bytes = (int)$lim * (['K' => 1024, 'M' => 1048576, 'G' => 1073741824][strtoupper(substr($lim, -1))] ?? 1);
+    if ($bytes <= 0 || $precisa <= $bytes) return true;
+    if ($precisa > 768 * 1048576) return false;
+    return @ini_set('memory_limit', (string)$precisa) !== false;
+}
+
+/**
+ * Fotografia JPEG acabada de enviar: se for maior do que $max pontos de lado, fica com esse tamanho (chega para um
+ * ecrã grande) e já direita. Mais pequena, ou se alguma coisa falhar, fica como veio.
+ */
+function reduzirFotografia(string $ficheiro, int $max = 2560): void
+{
+    $info = @getimagesize($ficheiro);
+    if (!$info || $info[2] !== IMAGETYPE_JPEG || max($info[0], $info[1]) <= $max || !function_exists('imagecreatetruecolor')) return;
+    if (!memoriaParaImagem($info[0], $info[1]) || !($img = @imagecreatefromjpeg($ficheiro))) return;
+    $rodar = ['3' => 180, '6' => 270, '8' => 90][(string)(function_exists('exif_read_data') ? (@exif_read_data($ficheiro)['Orientation'] ?? '') : '')] ?? 0;
+    $e = $max / max($info[0], $info[1]);
+    $w = max(1, (int)round($info[0] * $e)); $h = max(1, (int)round($info[1] * $e));
+    $novo = imagecreatetruecolor($w, $h);
+    imagecopyresampled($novo, $img, 0, 0, 0, 0, $w, $h, $info[0], $info[1]);
+    imagedestroy($img);
+    if ($rodar && ($r = imagerotate($novo, $rodar, 0))) { imagedestroy($novo); $novo = $r; }
+    $tmp = $ficheiro . '.tmp';
+    imageinterlace($novo, true);
+    if (@imagejpeg($novo, $tmp, 86) && (int)@filesize($tmp) > 0) @rename($tmp, $ficheiro); else @unlink($tmp);
+    imagedestroy($novo);
 }

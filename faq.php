@@ -139,7 +139,7 @@ $faqs = $pdo->query("SELECT * FROM faqs WHERE ativo = 1 ORDER BY ordem ASC, id A
         <?php if (!empty($faqs)): ?>
             <div class="faq-list">
                 <?php foreach ($faqs as $f): ?>
-                    <div class="faq-item">
+                    <div class="faq-item" id="pergunta-<?= (int)$f['id'] ?>">
                         <button type="button" class="faq-question">
                             <span><?= htmlspecialchars($f['pergunta']) ?></span>
                             <span class="faq-toggle">+</span>
@@ -176,6 +176,11 @@ document.querySelectorAll('.faq-question').forEach(function (btn) {
         }
     });
 });
+// 29/12/2026: a pesquisa do site traz à pergunta (#pergunta-12): abre-a logo
+(function () {
+    var alvo = /^#pergunta-\d+$/.test(location.hash) ? document.querySelector(location.hash) : null;
+    if (alvo) { alvo.querySelector('.faq-question').click(); alvo.style.scrollMarginTop = '130px'; setTimeout(function () { alvo.scrollIntoView({ block: 'start' }); }, 60); }
+})();
 </script>
 
 <?php require_once __DIR__ . '/includes/atualizacao.php'; /* data da última alteração (Selo, «Conteúdo» 1.3), 19/11/2026 */ ?>

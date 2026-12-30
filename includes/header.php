@@ -7,7 +7,8 @@
 // Output buffering: permite que header("Location: ...") funcione mesmo depois
 // de a página começar a ser impressa (evita "headers already sent").
 // Incondicional — o buffer padrão de 4KB esvaziava ao ser excedido.
-ob_start();
+// 29/12/2026: ao acabar, o título da página passa a ser o do seu <h1> (seoPreencherTitulo, includes/seo.php).
+ob_start(static fn(string $h): string => function_exists('seoPreencherTitulo') ? seoPreencherTitulo($h) : $h);
 
 if (session_status() === PHP_SESSION_NONE) {
     require_once __DIR__ . '/protecao_sessao.php'; cookieDeSessao();   // 29/12/2026
@@ -59,6 +60,7 @@ if (!empty($_SESSION['cidadao_id'])) {
         $descricaoPagina = !empty($meta_descricao)
             ? $meta_descricao
             : siteConfig('nome_site', 'Junta de Freguesia') . ' — notícias, eventos, documentos e serviços ao munícipe da freguesia.';
+        if (empty($meta_titulo) && $paginaAtual !== 'index.php') $GLOBALS['seoTituloPorPreencher'] = $tituloPagina;
     ?>
     <title><?= htmlspecialchars($tituloPagina) ?></title>
     <meta name="description" content="<?= htmlspecialchars($descricaoPagina) ?>">
@@ -107,7 +109,7 @@ if (!empty($_SESSION['cidadao_id'])) {
 
     <link rel="preload" href="/assets/fonts/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/style.css?v=20261218a">
+    <link rel="stylesheet" href="/assets/css/style.css?v=20261229a">
     <?php /* Modo escuro (13/11/2026): o tema-escuro.css (~143 KB, só regras :root[data-tema="escuro"]) só é carregado a
              quem escolheu o escuro. Com a cookie jf-tema=escuro vem já no HTML; quem o escolheu antes de haver cookie,
              ou o liga agora no botão, recebe-o por JS (jfCarregarEscuro). */ ?>
@@ -130,7 +132,7 @@ if (!empty($_SESSION['cidadao_id'])) {
             }
         })();
     </script>
-    <link rel="stylesheet" id="cssEscuroAjustes" href="/assets/css/tema-escuro-ajustes.css?v=20261020s">
+    <link rel="stylesheet" id="cssEscuroAjustes" href="/assets/css/tema-escuro-ajustes.css?v=20261229a">
     <link rel="stylesheet" href="/assets/css/compat-redesign.css?v=20261020r">
     <link rel="stylesheet" href="/assets/vendor/bootstrap-icons/bootstrap-icons.min.css?v=1.11.3"><?php /* ícones servidos pelo próprio site (antes da CDN jsdelivr) */ ?>
 
@@ -195,7 +197,7 @@ $sepBgImg = !empty($fundoSeparadorPagina)
     </style>
 <?php endif; ?>
 
-<?php if (!empty($meta_titulo)): ?>
+<?php if (!empty($meta_titulo) && empty($seoSemEndereco)): ?>
     <meta property="og:title" content="<?= htmlspecialchars($meta_titulo) ?>">
     <meta property="og:description" content="<?= htmlspecialchars($meta_descricao ?? '') ?>">
     <meta property="og:image" content="<?= htmlspecialchars($meta_imagem ?? '') ?>">
@@ -206,6 +208,20 @@ $sepBgImg = !empty($fundoSeparadorPagina)
     <meta name="twitter:title" content="<?= htmlspecialchars($meta_titulo) ?>">
     <meta name="twitter:description" content="<?= htmlspecialchars($meta_descricao ?? '') ?>">
     <meta name="twitter:image" content="<?= htmlspecialchars($meta_imagem ?? '') ?>">
+<?php elseif (empty($seoSemEndereco)): /* 29/12/2026: as outras páginas também levam título e fotografia nas partilhas */ $imgPartilha = seoImagemPartilha(); ?>
+    <meta property="og:title" content="<?= htmlspecialchars($tituloPagina) ?>">
+    <meta property="og:description" content="<?= htmlspecialchars($descricaoPagina) ?>">
+<?php if ($imgPartilha !== ''): ?>
+    <meta property="og:image" content="<?= htmlspecialchars($imgPartilha) ?>">
+<?php endif; ?>
+    <meta property="og:url" content="<?= htmlspecialchars(seoEndereco()) ?>">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+<?php endif; ?>
+<?php if (empty($seoSemEndereco)): ?>
+    <link rel="canonical" href="<?= htmlspecialchars(seoEndereco()) ?>">
+<?php else: ?>
+    <meta name="robots" content="noindex">
 <?php endif; ?>
 
 <?php /* SEO: a Junta como organização (schema.org) em todas as páginas — includes/seo.php */ seoOrganizacao(); ?>

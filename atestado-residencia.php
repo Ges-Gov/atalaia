@@ -93,7 +93,7 @@ $va = fn(string $k): string => htmlspecialchars((string)($valAt[$k] ?? ''), ENT_
     height:66px;
     border-radius:22px;
     background:var(--cor-secundaria);
-    color:#11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     display:grid;
     place-items:center;
     font-size:34px;

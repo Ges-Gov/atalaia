@@ -27,7 +27,7 @@ if ($nlEmail === '' || !hash_equals(newsletterMarca($nlId, $nlEmail, 'cancelar')
 .nlc-card{max-width:680px;margin:auto;background:#fff;border:1px solid #e5e7eb;border-radius:26px;box-shadow:0 18px 50px rgba(15,23,42,.08);padding:36px}
 .nlc-card h1{color:#11151B;font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 14px}
 .nlc-card p{color:#334155;font-size:17px;line-height:1.7;margin:0 0 22px;overflow-wrap:anywhere}
-.nlc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:16px;background:var(--cor-secundaria);color:#11151B;font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+.nlc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:16px;background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B);font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
 @media(max-width:600px){.nlc-page{padding:40px 0}.nlc-card{padding:26px 22px}.nlc-btn{width:100%}}
 </style>
 <div class="nlc-page"><div class="container"><div class="nlc-card">

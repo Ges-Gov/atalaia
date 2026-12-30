@@ -16,7 +16,7 @@
  */
 
 require_once __DIR__ . '/visitas.php';
-contarVisita();
+if (!defined('SEM_CONTAR_VISITA')) contarVisita();
 
 /** Endereço base do site: o domínio configurado no admin ou, sem ele, o do pedido atual. */
 function seoBase(): string
@@ -203,3 +203,70 @@ function seoComercio(array $lista): void
     }
     if ($itens) seoJsonLd(['@type' => 'ItemList', 'name' => 'Comércio local', 'itemListElement' => $itens]);
 }
+
+/* ---------- Endereço principal, título e partilha (29/12/2026) ---------- */
+
+/**
+ * O site antigo em «….nip.io» continuava a abrir depois de a Junta ter domínio próprio: o Google via dois sites
+ * iguais. Quem lá chegar é levado para a mesma página no domínio. Só com um domínio próprio configurado.
+ */
+function seoIrParaDominio(): void
+{
+    if (PHP_SAPI === 'cli' || headers_sent() || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) return;
+    if (!preg_match('/\.nip\.io$/i', (string)preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')))) return;
+    $base = seoBase();
+    $casa = (string)parse_url($base, PHP_URL_HOST);
+    if (!str_starts_with($base, 'https://') || !str_contains($casa, '.') || preg_match('/\.(nip\.io|test|localhost)$/i', $casa)) return;
+    header('Location: ' . $base . '/' . ltrim((string)($_SERVER['REQUEST_URI'] ?? '/'), '/'), true, 301);
+    exit;
+}
+
+/** Endereço principal desta página: sem filtros nem parâmetros de campanhas, só com os que mudam o conteúdo. */
+function seoEndereco(): string
+{
+    $p = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    if ($p === '' || $p === '/index.php') $p = '/';
+    $fica = [];
+    foreach (['id', 'album', 'p', 'pagina'] as $k) {
+        $v = $_GET[$k] ?? null;
+        if (is_string($v) && preg_match('/^[A-Za-z0-9-]{1,80}$/', $v) && !($k === 'pagina' && $v === '1')) $fica[$k] = $v;
+    }
+    return seoBase() . '/' . ltrim($p, '/') . ($fica ? '?' . http_build_query($fica) : '');
+}
+
+/** Fotografia para as partilhas das páginas que não têm uma: a do primeiro slide; sem slides, o brasão. */
+function seoImagemPartilha(): string
+{
+    global $pdo;
+    require_once __DIR__ . '/galeria.php';
+    try {
+        foreach ($pdo->query("SELECT imagem FROM slides_homepage WHERE ativo = 1 AND imagem <> '' ORDER BY ordem ASC, id ASC LIMIT 3")->fetchAll(PDO::FETCH_COLUMN) as $f) {
+            if (is_file(__DIR__ . '/../assets/img/' . $f)) return seoUrl(miniaturaImagem('/assets/img/' . $f, 1200));
+        }
+    } catch (Throwable $e) {}
+    return siteConfig('logo') ? seoUrl(siteConfig('logo'), true) : '';
+}
+
+/**
+ * Título de cada página = o seu título visível (<h1>) + o nome da Junta. Antes todas as páginas tinham o mesmo
+ * (WCAG 2.4.2). É chamado quando a página acaba (ob_start do header.php), por isso segue os textos do backoffice.
+ * As páginas que definem $meta_titulo (notícia, evento…) e a página inicial ficam como estão.
+ */
+function seoPreencherTitulo(string $html): string
+{
+    $nome = $GLOBALS['seoTituloPorPreencher'] ?? '';
+    if ($nome === '' || !preg_match('~<h1\b[^>]*>(.*?)</h1>~is', $html, $m)) return $html;
+    $t = trim((string)preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string)preg_replace('/<br\s*\/?>/i', ' ', $m[1])), ENT_QUOTES, 'UTF-8')));
+    if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'freguesia.php') $t = 'A Freguesia';   // o <h1> é só o nome da terra
+    if (!str_ends_with($t, '…')) $t = rtrim($t, '. ');
+    if ($t === '' || mb_strtolower($t) === mb_strtolower($nome)) return $html;
+    if (mb_strlen($t) > 110) $t = rtrim(mb_substr($t, 0, 108)) . '…';
+    $antigo = htmlspecialchars($nome); $novo = htmlspecialchars($t . ' | ' . $nome);
+    foreach (['<title>%s</title>', '<meta property="og:title" content="%s">'] as $molde) {
+        $a = sprintf($molde, $antigo); $i = strpos($html, $a);
+        if ($i !== false) $html = substr_replace($html, sprintf($molde, $novo), $i, strlen($a));
+    }
+    return $html;
+}
+
+seoIrParaDominio();

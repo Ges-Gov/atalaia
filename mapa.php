@@ -178,7 +178,7 @@ $heroImagem = !empty($pontos[0]['imagem'])
 
 .mapa-hero-btn.primary{
     background:var(--cor-secundaria);
-    color:#11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     box-shadow:0 18px 45px rgba(0,0,0,.25);
 }
 

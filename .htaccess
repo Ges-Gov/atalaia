@@ -1,2 +1,13 @@
 # Nunca servir o repositório git (o site no servidor é um clone git)
 RedirectMatch 404 ^/\.git
+
+# 29/12/2026: página de erro com a cara da Junta (antes aparecia a do servidor, em inglês)
+ErrorDocument 404 /404.php
+
+# 29/12/2026: sitemap e robots gerados a partir da BD (sitemap.php / robots.php)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+    RewriteRule ^robots\.txt$ robots.php [L]
+</IfModule>
+RedirectMatch 404 ^/cache(/|$)

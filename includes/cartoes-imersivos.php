@@ -10,6 +10,8 @@
  * ])
  * secaoImersiva('id', 'Kicker', 'Título', 'Texto', [cartões…]) imprime a secção completa.
  */
+require_once __DIR__ . '/galeria.php';   // miniaturaImagem()
+
 function cartaoImersivo(array $c): string
 {
     $h = fn($s) => htmlspecialchars((string)$s);
@@ -22,7 +24,7 @@ function cartaoImersivo(array $c): string
     // nessa categoria (app.js); assim também deixa de haver cartões seguidos com a mesma ligação
     if (in_array($c['url'], ['/contactos.php', 'contactos.php'], true)) $c['url'] = '/contactos.php?categoria=' . rawurlencode($titulo);
     return '<a class="imersivo' . ($img ? '' : ' imersivo--textura') . '" href="' . $h($c['url']) . '"' . ($ext ? ' target="_blank" rel="noopener"' : '') . '>'
-        . ($img ? '<img class="imersivo__img" src="' . $h($img) . '" alt="" loading="lazy" decoding="async">'
+        . ($img ? '<img class="imersivo__img" src="' . $h(miniaturaImagem($img, 1000)) . '" alt="" loading="lazy" decoding="async">'
                 : '<i class="bi ' . $h($icone) . ' imersivo__marca" aria-hidden="true"></i>')
         . (!empty($c['etiqueta']) ? '<span class="imersivo__etq">' . $h($c['etiqueta']) . '</span>' : '')
         . '<span class="imersivo__corpo">'

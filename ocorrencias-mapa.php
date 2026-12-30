@@ -153,7 +153,7 @@ $percentagemResolvidas = $totalOcorrencias > 0 ? round(($totalResolvidas / $tota
     border-radius:15px;
     padding:13px 18px;
     background:var(--cor-secundaria,var(--ouro, #C8A02E));
-    color:#11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     box-shadow:0 14px 32px rgba(0,0,0,.18);
     transition:.25s ease;
 }

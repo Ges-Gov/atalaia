@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .dpo-form input,.dpo-form textarea{width:100%;box-sizing:border-box;border:1px solid #dbe4ee;background:#f8fafc;border-radius:16px;min-height:52px;padding:0 14px;font-weight:800;color:#11151B}
 .dpo-form textarea{min-height:210px;padding:14px;line-height:1.65}
 .dpo-check{display:flex;gap:10px;align-items:flex-start;color:#11151B;font-weight:800}.dpo-check input{width:auto;min-height:auto;margin-top:4px}
-.dpo-btn{border:0;background:var(--cor-secundaria);color:#11151B;border-radius:16px;padding:16px 22px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 14px 30px rgb(var(--ouro-rgb, 240 180 41) / .3);transition:.25s}.dpo-btn:hover{transform:translateY(-3px)}
+.dpo-btn{border:0;background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B);border-radius:16px;padding:16px 22px;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 14px 30px rgb(var(--ouro-rgb, 240 180 41) / .3);transition:.25s}.dpo-btn:hover{transform:translateY(-3px)}
 .dpo-alert{background:#fee2e2;color:#991b1b;border-radius:16px;padding:14px;font-weight:900}
 .dpo-rights{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.dpo-right{background:white;border:1px solid #eef2f7;border-radius:24px;padding:22px;box-shadow:0 14px 34px rgba(0,0,0,.06)}
 .dpo-right h3{margin:0 0 8px;color:#11151B}.dpo-right p{margin:0;color:#64748b;line-height:1.65;font-weight:700}

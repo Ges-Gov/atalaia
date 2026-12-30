@@ -8,6 +8,8 @@ require_once __DIR__ . "/includes/video.php";
 require_once __DIR__ . "/includes/cartoes.php"; $centroMapa = centroFreguesia(); ?>
 
 <?php
+// 29/12/2026: há servidores que entregam ao index.php qualquer endereço que não existe (jf-granho.pt): página de erro
+if (!preg_match('~(^|/)(index\.php)?$~', (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH))) { require __DIR__ . '/404.php'; exit; }
 $homepageDestaque = null;
 
 try {
@@ -120,21 +122,15 @@ foreach ($noticias as $n) {
 arsort($categoriasNoticias);
 $categoriasNoticias = array_slice(array_keys($categoriasNoticias), 0, 5);
 
-// Lista da agenda: como a página Agenda, mostra o mês corrente desde o dia 1 (os já
-// realizados ficam marcados) e os seguintes. 13/10/2026: antes só mostrava os futuros.
+// Agenda (29/12/2026, auditoria): só o que ainda não acabou. O primeiro vai para o cartão «Próximo evento» e os
+// outros para a lista; os já realizados ficam na página Agenda. Um evento de vários dias conta até ao último.
 $eventos = $pdo->query("
     SELECT * FROM eventos
-    WHERE data_evento >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+    WHERE GREATEST(DATE(data_evento), COALESCE(DATE(data_fim), DATE(data_evento))) >= CURDATE()
     ORDER BY data_evento ASC
-    LIMIT 5
+    LIMIT 6
 ")->fetchAll(PDO::FETCH_ASSOC);
-
-$eventoSemana = $pdo->query("
-    SELECT * FROM eventos
-    WHERE data_evento >= CURDATE()
-    ORDER BY data_evento ASC
-    LIMIT 1
-")->fetch(PDO::FETCH_ASSOC);
+$eventoSemana = array_shift($eventos) ?: false;
 
 // Galeria da homepage: mostra os ÁLBUNS (ver migrations/005_galeria_albuns.sql).
 // Antes lia da homepage_galeria — uma lista plana de imagens soltas — e por isso a
@@ -247,7 +243,7 @@ $documentosCount = $pdo->query("SELECT COUNT(*) FROM documentos WHERE ativo = 1"
     align-items:center;
     gap:10px;
     background:var(--cor-secundaria);
-    color:#11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     text-decoration:none;
     padding:12px 18px;
     border-radius:16px;
@@ -329,9 +325,15 @@ $documentosCount = $pdo->query("SELECT COUNT(*) FROM documentos WHERE ativo = 1"
     <section class="home-video-hero">
         <?php if (!empty($videoFicheiro)): ?>
             <div class="home-video-fallback" style="position:absolute;inset:0;z-index:1;background:var(--cor-principal) url('/assets/img/freguesia-1.jpg') center/cover;"></div>
-            <video autoplay muted loop playsinline preload="auto" poster="/assets/img/freguesia-1.jpg" style="z-index:2;">
-                <source src="/<?= htmlspecialchars($videoFicheiro) ?>" type="video/mp4">
-            </video>
+            <?php /* 29/12/2026: no telemóvel, em «poupar dados» ou com «menos movimento», fica a fotografia: o vídeo pesava até 30 MB */ ?>
+            <video muted loop playsinline preload="none" poster="/assets/img/freguesia-1.jpg" style="z-index:2;" data-video="/<?= htmlspecialchars($videoFicheiro) ?>"></video>
+            <script>
+            (function () {
+                var v = document.currentScript.previousElementSibling, l = navigator.connection || {};
+                if (!matchMedia('(min-width: 851px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches || l.saveData) return;
+                v.src = v.dataset.video; v.play().catch(function () {});
+            })();
+            </script>
         <?php elseif (!empty($youtubeEmbed)): ?>
             <div class="home-video-fallback" style="position:absolute;inset:0;z-index:1;background:var(--cor-principal);"></div>
             <iframe
@@ -380,13 +382,15 @@ $documentosCount = $pdo->query("SELECT COUNT(*) FROM documentos WHERE ativo = 1"
             $fundoSlide = !empty($slide['imagem']) ? '/assets/img/' . $slide['imagem'] : ($ytId ? youtubeMiniatura($ytId) : '');
             // foto e foco próprios para o telemóvel (migração 036), se o slide os tiver
             $estiloMovel = '';
-            if (!empty($slide['imagem_movel'])) $estiloMovel .= " --img-movel: url('/assets/img/" . htmlspecialchars($slide['imagem_movel']) . "');";
+            // 29/12/2026: as fotografias do topo vão reduzidas (1920 no computador, 1400 no telemóvel); iam como a Junta as enviou, até 15 MB
+            $fotoMovel = $slide['imagem_movel'] ?? '' ?: (!$ytId ? ($slide['imagem'] ?? '') : '');
+            if ($fotoMovel) $estiloMovel .= " --img-movel: url('" . htmlspecialchars(miniaturaImagem('/assets/img/' . $fotoMovel, 1400)) . "');";
             if (!empty($slide['posicao_movel']) && preg_match('/^\d{1,3}% \d{1,3}%$/', $slide['posicao_movel'])) $estiloMovel .= ' --pos-movel: ' . $slide['posicao_movel'] . ';';
         ?>
             <div
                 class="hero-slide <?= $i === 0 ? 'active' : '' ?><?= $ytId ? ' hero-slide--video' . (($slide['video_ajuste'] ?? '') === 'ajustar' ? ' hero-slide--ajustar' : '') : '' ?>"
-                style="background-image: url('<?= htmlspecialchars($fundoSlide) ?>');<?= $ytId ? ' --video-formato: ' . max(1, (float)($slide['video_formato'] ?? 1.7778)) . ';' : '' ?><?= $estiloMovel ?>"
-                <?= !empty($slide['imagem_movel']) ? 'data-img-movel' : '' ?> <?= strpos($estiloMovel, '--pos-movel') !== false ? 'data-pos-movel' : '' ?>
+                style="background-image: url('<?= htmlspecialchars($fundoSlide !== '' && $fundoSlide[0] === '/' ? miniaturaImagem($fundoSlide, 1920) : $fundoSlide) ?>');<?= $ytId ? ' --video-formato: ' . max(1, (float)($slide['video_formato'] ?? 1.7778)) . ';' : '' ?><?= $estiloMovel ?>"
+                <?= $fotoMovel ? 'data-img-movel' : '' ?> <?= strpos($estiloMovel, '--pos-movel') !== false ? 'data-pos-movel' : '' ?>
                 <?php if ($ytId): ?>data-video-leitor="<?= htmlspecialchars(youtubeEmbedLeitor($ytId)) ?>"<?php endif; ?>
             >
                 <?php if ($ytId): ?>
@@ -612,7 +616,13 @@ blocoHoje($pdo); ?>
             </div>
         </div>
 
-        <div class="premium-news-events-grid">
+        <?php if (!$eventoSemana): ?>
+        <div class="agenda-vazia">
+            <i class="bi bi-calendar-event" aria-hidden="true"></i>
+            <p><strong><?= te('inicio.agenda.vazio_titulo') ?></strong> <?= te('inicio.agenda.vazio_texto') ?></p>
+        </div>
+        <?php else: ?>
+        <div class="premium-news-events-grid<?= count($eventos) < 3 ? ' premium-news-events-grid--um' : '' ?>">
 
             <?php
             /* «Evento da semana» (15/10/2026, a pedido): painel claro com etiquetas de contorno e título
@@ -639,7 +649,7 @@ blocoHoje($pdo); ?>
                     $mes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
                     $semHora = eventoDiaInteiro($e);
                     $f = function (int $t, bool $comDia = true) use ($sem, $mes) {
-                        return ($comDia ? $sem[(int) date('w', $t)] . ', ' : '') . (int) date('j', $t) . ' ' . $mes[(int) date('n', $t) - 1];
+                        return ($comDia ? $sem[(int) date('w', $t)] . ', ' : '') . (int) date('j', $t) . ' ' . $mes[(int) date('n', $t) - 1] . (date('Y', $t) !== date('Y') ? ' de ' . date('Y', $t) : '');
                     };
                     $ini = strtotime($e['data_evento']);
                     $txt = $f($ini) . ($semHora ? '' : ' · ' . date('H:i', $ini));
@@ -667,7 +677,6 @@ blocoHoje($pdo); ?>
                     <?php endif; ?>
                 <?php endif; ?>
 
-                <?php if (!empty($eventoSemana)): ?>
                     <h3 class="evento-semana__titulo"><a href="/evento.php?id=<?= (int)$eventoSemana['id'] ?>"><?= htmlspecialchars($eventoSemana['titulo']) ?></a></h3>
                     <div class="evento-semana__faixa">
                         <span><?= htmlspecialchars(eventoDataCurta($eventoSemana)) ?></span>
@@ -677,21 +686,13 @@ blocoHoje($pdo); ?>
                     <p class="evento-semana__texto"><?= htmlspecialchars(mb_substr(textoSimples($eventoSemana['descricao']), 0, 200)) ?></p>
                     <?php endif; ?>
                     <?= botoesCalendario($eventoSemana) ?>
-                <?php else: ?>
-                    <h3 class="evento-semana__titulo"><?= te('inicio.agenda.vazio_titulo') ?></h3>
-                    <p class="evento-semana__texto"><?= te('inicio.agenda.vazio_texto') ?></p>
-                <?php endif; ?>
 
                 <div class="evento-semana__rodape">
                     <div class="evento-semana__marca">
                         <?php if ($logoJunta !== ''): ?><img src="/assets/img/<?= htmlspecialchars($logoJunta) ?>" alt="" width="40" height="40"><?php endif; ?>
                         <span><strong><?= htmlspecialchars(siteConfig('nome_site', 'Junta de Freguesia')) ?></strong><?php if (nomeConcelho() !== ''): ?><small><?= htmlspecialchars(nomeConcelho()) ?></small><?php endif; ?></span>
                     </div>
-                    <?php if (!empty($eventoSemana)): ?>
                     <a href="/evento.php?id=<?= (int)$eventoSemana['id'] ?>" class="evento-semana__botao"><?= te('inicio.agenda.botao_evento') ?></a>
-                    <?php else: ?>
-                    <a href="/eventos.php" class="evento-semana__botao"><?= te('inicio.agenda.vazio_botao') ?></a>
-                    <?php endif; ?>
                 </div>
             </article>
             <?php if ($semanaImgPropria): ?>
@@ -701,6 +702,7 @@ blocoHoje($pdo); ?>
             </dialog>
             <?php endif; ?>
 
+            <?php if ($eventos): ?>
             <div class="news-events-lists">
 
                 <?php /* As "Últimas Notícias" passaram para a secção editorial, logo acima */ ?>
@@ -710,18 +712,17 @@ blocoHoje($pdo); ?>
                         <h3><?= te('inicio.agenda.proximos') ?></h3>
                     </div>
 
-                    <?php if (!empty($eventos)): ?>
                         <div class="premium-horizontal-list">
                             <?php foreach ($eventos as $e): ?>
-                                <?php $realizado = strtotime($e['data_evento']) < strtotime('today'); ?>
-                                <a href="/evento.php?id=<?= (int)$e['id'] ?>" class="premium-event-card<?= $realizado ? ' is-realizado' : '' ?>">
+                                <?php $decorre = strtotime($e['data_evento']) < strtotime('today');   // começou num dia anterior e ainda não acabou ?>
+                                <a href="/evento.php?id=<?= (int)$e['id'] ?>" class="premium-event-card">
                                     <div class="premium-event-date">
                                         <strong><?= date('d', strtotime($e['data_evento'])) ?></strong>
                                         <span><?= ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][(int)date('n', strtotime($e['data_evento'])) - 1] ?></span><?php if (date('Y', strtotime($e['data_evento'])) !== date('Y')): ?><span class="premium-event-ano"><?= date('Y', strtotime($e['data_evento'])) ?></span><?php endif; ?>
                                     </div>
 
                                     <div>
-                                        <span class="mini-badge evento">Evento</span><?php if ($realizado): ?> <span class="cal-realizado"><i class="bi bi-check2" aria-hidden="true"></i> Realizado</span><?php elseif ($faltamE = eventoFaltam($e)): ?> <span class="cal-faltam"><?= $faltamE ?></span><?php endif; ?>
+                                        <span class="mini-badge evento">Evento</span><?php if ($decorre): ?> <span class="cal-faltam">A decorrer</span><?php elseif ($faltamE = eventoFaltam($e)): ?> <span class="cal-faltam"><?= $faltamE ?></span><?php endif; ?>
                                         <h4><?= htmlspecialchars($e['titulo']) ?></h4>
                                         <small><?= date(eventoDiaInteiro($e) ? 'd/m/Y' : 'd/m/Y H:i', strtotime($e['data_evento'])) ?></small>
                                         <p><?= htmlspecialchars(mb_substr(textoSimples($e['descricao'] ?? ''), 0, 90)) ?>...</p>
@@ -729,14 +730,13 @@ blocoHoje($pdo); ?>
                                 </a>
                             <?php endforeach; ?>
                         </div>
-                    <?php else: ?>
-                        <div class="empty-box"><?= te('inicio.agenda.sem_publicados') ?></div>
-                    <?php endif; ?>
                 </div>
 
             </div>
+            <?php endif; ?>
 
         </div>
+        <?php endif; ?>
 
     </div>
 </section>

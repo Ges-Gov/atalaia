@@ -154,7 +154,7 @@ function textoSeguro($texto) {
 
 .freguesia-btn.primary {
     background: var(--cor-secundaria);
-    color: #11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     box-shadow: 0 18px 45px rgba(0,0,0,.24);
 }
 

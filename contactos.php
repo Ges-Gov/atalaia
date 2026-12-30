@@ -245,7 +245,7 @@ a.ct-rapido:hover{transform:translateY(-4px);box-shadow:var(--sombra-cartao-hove
 .ct-cartao--escuro{background:radial-gradient(90% 70% at 100% 0%,color-mix(in srgb,var(--cor-secundaria) 26%,transparent),transparent 70%),linear-gradient(160deg,var(--cor-principal),color-mix(in srgb,var(--cor-principal) 55%,#0b0f0c));color:#fff;border-color:transparent}
 .ct-cartao--escuro h3,.ct-cartao--escuro h3 .bi{color:#fff}
 .ct-cartao--escuro p{color:rgba(255,255,255,.88)}
-.ct-btn-sec{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--cor-secundaria);color:#11151b;font-weight:600;text-decoration:none}
+.ct-btn-sec{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--cor-secundaria);color:var(--cor-secundaria-texto,#11151B);font-weight:600;text-decoration:none}
 .ct-horario-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ct-horario-lista li{display:flex;gap:10px;color:#334155;line-height:1.5}
 .ct-horario-lista .bi{color:var(--cor-principal);margin-top:3px}

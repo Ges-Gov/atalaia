@@ -173,7 +173,7 @@ $heroImagem = !empty($proximoEvento['imagem'])
 .evento-feature-insane{background:linear-gradient(135deg,#242A30,#11151B);border-radius:34px;padding:34px;color:white;box-shadow:0 24px 70px rgba(0,0,0,.18);overflow:hidden;position:relative;min-height:560px;display:flex;flex-direction:column}
 .evento-feature-insane:before{content:"";position:absolute;width:360px;height:360px;border-radius:50%;right:-140px;top:-160px;background:rgba(255,255,255,.06)}
 .evento-feature-insane>*{position:relative;z-index:2}
-.evento-feature-badge{width:max-content;display:inline-flex;align-items:center;background:var(--ouro, #C8A02E);color:#11151B;border-radius:999px;padding:10px 16px;font-weight:900;font-size:13px;text-transform:uppercase;margin-bottom:22px}
+.evento-feature-badge{width:max-content;display:inline-flex;align-items:center;background:var(--ouro, #C8A02E);color:var(--cor-secundaria-texto,#11151B);border-radius:999px;padding:10px 16px;font-weight:900;font-size:13px;text-transform:uppercase;margin-bottom:22px}
 .evento-feature-insane h2{font-size:clamp(34px,4vw,52px);line-height:1.08;letter-spacing:-1.4px;margin:0 0 18px}
 .evento-feature-insane p{color:#dbeafe;line-height:1.8;font-size:16px;margin:0 0 18px}
 .evento-feature-date{display:inline-flex;gap:9px;align-items:center;color:white;font-weight:900;margin:6px 0 18px}

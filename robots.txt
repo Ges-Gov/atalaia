@@ -1,2 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /denuncias-admin/
+Disallow: /dpo-admin/
+Disallow: /ajax/
+Disallow: /api/
+
+Sitemap: https://juf.aaej.pt/sitemap.php

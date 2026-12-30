@@ -364,7 +364,7 @@ $heroImagem = !empty($todosComercio[0]['imagem'])
     display:grid;
     place-items:center;
     background:var(--cor-secundaria);
-    color:#11151B;
+    color:var(--cor-secundaria-texto,#11151B);
     font-size:26px;
     box-shadow:0 14px 34px rgba(0,0,0,.28);
 }
